@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#0A0D14"
+        android:pathData="M0,0h108v108h-108z" />
+    <!-- Gradient Pin / Shield Icon -->
+    <path
+        android:fillColor="#3B82F6"
+        android:pathData="M54,24C41.85,24 32,33.85 32,46C32,62.5 54,84 54,84S76,62.5 76,46C76,33.85 66.15,24 54,24ZM54,54C49.58,54 46,50.42 46,46C46,41.58 49.58,38 54,38C58.42,38 62,41.58 62,46C62,50.42 58.42,54 54,54Z" />
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M54,40a6,6 0 1,0 0.001,0z" />
+</vector>

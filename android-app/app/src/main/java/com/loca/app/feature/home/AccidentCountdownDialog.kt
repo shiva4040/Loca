@@ -1,0 +1,139 @@
+package com.loca.app.feature.home
+
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.loca.app.core.design.*
+
+@Composable
+fun AccidentCountdownDialog(
+    countdownRemaining: Int,
+    onImSafeClick: () -> Unit
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "countdown_pulse")
+    val pulseScale by infiniteTransition.animateFloat(
+        initialValue = 1.0f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulse_scale"
+    )
+
+    Dialog(
+        onDismissRequest = {}, // Cannot be dismissed by outside click
+        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
+    ) {
+        GlassSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            shape = GlassCardShape,
+            backgroundColor = Color(0xFA150508),
+            borderColor = LocaColors.EmergencyRed,
+            borderWidth = 2.dp,
+            elevation = 24.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Warning badge
+                Row(
+                    modifier = Modifier
+                        .clip(PillShape)
+                        .background(Color(0x33EF4444))
+                        .border(1.dp, Color(0x66EF4444), PillShape)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "⚠️ POSSIBLE ACCIDENT DETECTED",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = Color(0xFFFCA5A5),
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = "Are you okay?",
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+
+                Text(
+                    text = "Emergency alert will be broadcasted to your Circle in",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = LocaColors.TextSecondary,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Pulsing Countdown Circle
+                Box(
+                    modifier = Modifier
+                        .size(110.dp)
+                        .scale(pulseScale)
+                        .clip(CircleShape)
+                        .background(Color(0x33EF4444))
+                        .border(3.dp, LocaColors.EmergencyRed, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = String.format("%02d", countdownRemaining),
+                        style = MaterialTheme.typography.displayLarge.copy(
+                            color = Color.White,
+                            fontWeight = FontWeight.Black,
+                            fontSize = 42.sp
+                        )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(26.dp))
+
+                // Working I'M SAFE Button
+                Button(
+                    onClick = onImSafeClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    shape = PillShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = LocaColors.SafetyGreen)
+                ) {
+                    Text(
+                        text = "✓ I'M SAFE",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp
+                        )
+                    )
+                }
+            }
+        }
+    }
+}

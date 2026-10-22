@@ -1,0 +1,6 @@
+## Loca Android - Local Configuration Template
+## Copy this file to 'local.properties' and fill in your local Android SDK path and Maps API key.
+## NEVER commit your actual 'local.properties' file.
+
+sdk.dir=C:\\Users\\YOUR_USERNAME\\AppData\\Local\\Android\\Sdk
+GOOGLE_MAPS_API_KEY=YOUR_GOOGLE_MAPS_API_KEY_HERE

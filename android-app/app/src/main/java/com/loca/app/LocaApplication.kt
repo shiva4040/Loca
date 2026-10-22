@@ -1,0 +1,122 @@
+package com.loca.app
+
+import android.app.Application
+import android.util.Log
+import com.google.android.gms.maps.MapsInitializer
+import com.loca.app.core.preferences.LocaPreferences
+import com.loca.app.core.security.SecureTokenStorage
+import com.loca.app.data.repository.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+class LocaApplication : Application() {
+
+    private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    lateinit var secureTokenStorage: SecureTokenStorage
+        private set
+    lateinit var locaPreferences: LocaPreferences
+        private set
+
+    lateinit var locationRepository: LocationRepository
+        private set
+    lateinit var memberRepository: MemberRepository
+        private set
+    lateinit var circleRepository: CircleRepository
+        private set
+    lateinit var tripRepository: TripRepository
+        private set
+    lateinit var safetyRepository: SafetyRepository
+        private set
+    lateinit var impactRepository: ImpactRepository
+        private set
+    lateinit var emergencyRepository: EmergencyRepository
+        private set
+    lateinit var placeRepository: PlaceRepository
+        private set
+    lateinit var timelineRepository: TimelineRepository
+        private set
+    lateinit var notificationRepository: NotificationRepository
+        private set
+    lateinit var authRepository: AuthRepository
+        private set
+    lateinit var networkService: com.loca.app.data.network.LocaNetworkService
+        private set
+    var focusedMember: com.loca.app.data.model.Member? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+
+        // 1. Initialize Google Maps with the latest high-performance vector renderer
+        try {
+            MapsInitializer.initialize(this, MapsInitializer.Renderer.LATEST) { renderer ->
+                when (renderer) {
+                    MapsInitializer.Renderer.LATEST -> Log.i(TAG, "Google Maps initialized with LATEST vector renderer.")
+                    MapsInitializer.Renderer.LEGACY -> Log.w(TAG, "Google Maps initialized with LEGACY renderer.")
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error initializing Google Maps SDK: ${e.message}")
+        }
+
+        // 2. Storage & Preferences
+        secureTokenStorage = SecureTokenStorage(this)
+        locaPreferences = LocaPreferences(this)
+
+        // 3. Notification channels
+        com.loca.app.core.notification.LocaNotificationHelper.createNotificationChannels(this)
+
+        // 4. Network service with secure storage hooks
+        networkService = com.loca.app.data.network.LocaNetworkService(
+            coroutineScope = applicationScope,
+            tokenProvider = { secureTokenStorage.getAccessToken() },
+            refreshTokenProvider = { secureTokenStorage.getRefreshToken() },
+            onTokenRefreshed = { newAccessToken, newRefreshToken ->
+                secureTokenStorage.saveTokens(newAccessToken, newRefreshToken)
+            },
+            onAuthExpired = { reason ->
+                Log.w(TAG, "Auth expired: $reason")
+                authRepository.onSessionExpired(reason)
+            }
+        )
+
+        // 5. Repositories
+        authRepository = RealAuthRepository(
+            context = this,
+            networkService = networkService,
+            secureStorage = secureTokenStorage,
+            locaPreferences = locaPreferences,
+            coroutineScope = applicationScope
+        )
+        locationRepository = RealLocationRepository(networkService)
+        memberRepository = RealMemberRepository(networkService, authRepository, applicationScope)
+        circleRepository = RealCircleRepository(networkService, authRepository, locaPreferences, applicationScope)
+        tripRepository = RealTripRepository(networkService, applicationScope)
+        safetyRepository = RealSafetyRepository(networkService, applicationScope)
+        impactRepository = RealImpactRepository(this, networkService, applicationScope)
+        emergencyRepository = RealEmergencyRepository(networkService, applicationScope)
+        placeRepository = RealPlaceRepository(networkService, applicationScope)
+        timelineRepository = RealTimelineRepository(networkService, applicationScope)
+        notificationRepository = RealNotificationRepository(networkService, applicationScope)
+
+        // 6. Automatically start impact sensor monitoring whenever accident protection is enabled
+        applicationScope.launch {
+            safetyRepository.accidentProtectionActive.collect { active ->
+                if (active) {
+                    impactRepository.startMonitoring()
+                } else {
+                    impactRepository.stopMonitoring()
+                }
+            }
+        }
+    }
+
+    companion object {
+        private const val TAG = "LocaApplication"
+        lateinit var instance: LocaApplication
+            private set
+    }
+}

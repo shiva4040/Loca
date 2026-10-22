@@ -1,0 +1,80 @@
+# ==========================================
+# LOCA - Comprehensive Production .gitignore
+# ==========================================
+
+# Secrets, Environment & Local Configuration
+*.env
+*.env.*
+.env
+.env.local
+.env.development
+.env.production
+.env.test
+!.env.example
+!*.env.example
+local.properties
+**/local.properties
+*.key
+*.keystore
+*.jks
+*.p12
+*.pem
+*keystore.properties
+signing/
+private/
+
+# Android & Gradle Build Artifacts
+.gradle/
+**/.gradle/
+build/
+**/build/
+app/build/
+**/app/build/
+android-app/app/build/
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+captures/
+.externalNativeBuild/
+.cxx/
+output-metadata.json
+
+# Kotlin & IDE / Tooling Caches
+.kotlin/
+**/.kotlin/
+.idea/
+**/.idea/
+*.iml
+**/*.iml
+.navigation/
+out/
+bin/
+
+# Node.js & Backend Dependencies
+node_modules/
+**/node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Databases & Local Runtime Data
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+database/*.db
+database/*.db-wal
+database/*.db-shm
+backend/data/*.db
+
+# OS & File System Artifacts
+.DS_Store
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
