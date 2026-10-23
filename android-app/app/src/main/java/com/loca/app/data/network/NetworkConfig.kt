@@ -5,14 +5,14 @@ object NetworkConfig {
 
     // Candidates: Host Wi-Fi LAN IP, Ethernet LAN IP, Android emulator loopback, adb reverse
     val CANDIDATE_HOSTS = listOf(
-        "192.168.31.74",
-        "192.168.1.1",
+        "127.0.0.1",
+        "10.34.119.252",
         "10.0.2.2",
-        "127.0.0.1"
+        "192.168.31.74"
     )
 
     @Volatile
-    var activeHost: String = "192.168.31.74"
+    var activeHost: String = "127.0.0.1"
 
     val apiBaseUrl: String
         get() = "http://$activeHost:$PORT/api"

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.*
@@ -150,10 +151,11 @@ private fun MetricCard(
     valueColor: Color = LocaColors.TextPrimary,
     modifier: Modifier = Modifier
 ) {
-    GlassSurface(
+    Surface(
         modifier = modifier,
-        shape = LocaShapes.medium,
-        backgroundColor = Color(0x1AFFFFFF)
+        shape = RoundedCornerShape(14.dp),
+        color = Color(0xFFF8FAFC),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(text = label, style = MaterialTheme.typography.labelSmall, color = LocaColors.TextTertiary)

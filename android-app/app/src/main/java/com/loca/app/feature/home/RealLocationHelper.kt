@@ -179,11 +179,7 @@ object RealLocationHelper {
 
         val bestLocation = getLastKnownLocation(context)
         if (bestLocation != null) {
-            val ageMs = System.currentTimeMillis() - bestLocation.time
-            if (ageMs < 120_000) {
-                onLocationReceived(LatLng(bestLocation.latitude, bestLocation.longitude))
-                return
-            }
+            onLocationReceived(LatLng(bestLocation.latitude, bestLocation.longitude))
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

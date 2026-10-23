@@ -9,6 +9,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -175,9 +177,9 @@ fun LocaNavGraph(
             }
         }
 
-        // Floating Glass Bottom Navigation Bar (Shown on primary tabs)
+        // Life360 Docked Bottom Navigation Bar (Shown on primary tabs)
         if (isPrimaryScreen) {
-            FloatingBottomBar(
+            Life360BottomBar(
                 currentRoute = currentDestination ?: Screen.Location.route,
                 onItemClick = { screen ->
                     navController.navigate(screen.route) {
@@ -190,55 +192,77 @@ fun LocaNavGraph(
                 },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = 18.dp)
+                    .fillMaxWidth()
             )
         }
     }
 }
 
 @Composable
-fun FloatingBottomBar(
+fun Life360BottomBar(
     currentRoute: String,
     onItemClick: (Screen) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier
-            .clip(PillShape)
-            .background(LocaColors.GlassSurfaceSheet)
-            .border(1.dp, LocaColors.GlassBorderLight, PillShape)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = Color.White,
+        shadowElevation = 8.dp
     ) {
-        Screen.bottomNavItems.forEach { screen ->
-            val isSelected = currentRoute == screen.route
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color.White)
+                .navigationBarsPadding()
+        ) {
+            // Subtle 0.8dp top divider
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(0.8.dp)
+                    .background(Color(0xFFE5E7EB))
+            )
+
             Row(
                 modifier = Modifier
-                    .clip(PillShape)
-                    .background(if (isSelected) LocaColors.PrimaryBlue else Color.Transparent)
-                    .clickable { onItemClick(screen) }
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                screen.icon?.let { icon ->
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = screen.title,
-                        tint = if (isSelected) Color.White else LocaColors.TextSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                if (isSelected) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = screen.title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            color = Color.White,
-                            fontSize = 13.sp
+                Screen.bottomNavItems.forEach { screen ->
+                    val isSelected = currentRoute == screen.route
+                    val itemColor = if (isSelected) LocaColors.Life360Purple else Color(0xFF71717A)
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable(
+                                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                indication = null
+                            ) { onItemClick(screen) }
+                            .padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        screen.icon?.let { icon ->
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = screen.title,
+                                tint = itemColor,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = screen.title,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = itemColor,
+                                fontSize = 11.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            )
                         )
-                    )
+                    }
                 }
             }
         }

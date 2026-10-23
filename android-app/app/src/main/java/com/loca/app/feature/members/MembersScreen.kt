@@ -26,7 +26,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.loca.app.core.design.*
 import com.loca.app.data.model.ActivityState
 import com.loca.app.data.model.Member
+import com.loca.app.feature.home.Life360FloatingIconButton
 import com.loca.app.feature.home.MemberDetailSheet
+import com.loca.app.feature.home.getMemberAvatarColor
 
 @Composable
 fun MembersScreen(
@@ -41,7 +43,7 @@ fun MembersScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(LocaColors.BackgroundDark)
+            .background(Color(0xFFF8FAFC))
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -50,26 +52,34 @@ fun MembersScreen(
                 .fillMaxSize()
                 .padding(horizontal = 20.dp)
         ) {
-            // Top Bar
+            // Life360 Membership Top Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                GlassIconButton(
+                Life360FloatingIconButton(
                     icon = Icons.Rounded.ArrowBack,
                     contentDescription = "Back",
                     onClick = onNavigateBack,
-                    size = 40.dp,
-                    iconSize = 18.dp
+                    size = 38.dp
                 )
-                Spacer(modifier = Modifier.width(14.dp))
-                Text(
-                    text = "Circle Members",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = LocaColors.TextPrimary
-                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = "Membership & Circles",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = LocaColors.TextDark,
+                            fontSize = 20.sp
+                        )
+                    )
+                    Text(
+                        text = "Safety plans, family protection & circle management",
+                        style = MaterialTheme.typography.bodySmall.copy(color = LocaColors.TextDarkSecondary)
+                    )
+                }
             }
 
             LazyColumn(
@@ -77,6 +87,79 @@ fun MembersScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 contentPadding = PaddingValues(bottom = 100.dp)
             ) {
+                // Life360 Membership Trial Banner (Matching Life360 Membership tab)
+                item {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color.White,
+                        shadowElevation = 2.dp,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                    ) {
+                        Column(modifier = Modifier.padding(20.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "START YOUR FREE TRIAL",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = LocaColors.Life360Purple,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 1.sp
+                                    )
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .clip(PillShape)
+                                        .background(Color(0xFFFEF3C7))
+                                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "GOLD PLAN",
+                                        color = Color(0xFFD97706),
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "The best of Life360 Protection",
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = LocaColors.TextDark,
+                                    fontSize = 18.sp
+                                )
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "30-day location history, unlimited saved places, automatic crash detection, and priority 24/7 emergency dispatch.",
+                                style = MaterialTheme.typography.bodySmall.copy(color = LocaColors.TextDarkSecondary)
+                            )
+
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Button(
+                                onClick = { /* Free Trial trigger */ },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(44.dp),
+                                shape = PillShape,
+                                colors = ButtonDefaults.buttonColors(containerColor = LocaColors.Life360Purple)
+                            ) {
+                                Text(
+                                    text = "Start 7-Day Free Trial",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp
+                                )
+                            }
+                        }
+                    }
+                }
+
                 // Circle Switcher if multiple circles exist
                 if (uiState.allCircles.size > 1) {
                     item {
@@ -526,85 +609,103 @@ private fun MemberRowCard(
     onClick: () -> Unit,
     onRemove: () -> Unit
 ) {
-    Row(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(LocaShapes.medium)
-            .background(LocaColors.GlassSurfaceCard)
-            .border(1.dp, LocaColors.GlassBorder, LocaShapes.medium)
-            .clickable(onClick = onClick)
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        shadowElevation = 1.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
     ) {
-        Box(contentAlignment = Alignment.BottomEnd) {
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(LocaColors.GlassSurfaceDark)
-                    .border(1.5.dp, if (member.online) LocaColors.SafetyGreen else LocaColors.GlassBorder, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Person,
-                    contentDescription = null,
-                    tint = LocaColors.TextPrimary,
-                    modifier = Modifier.size(26.dp)
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .size(12.dp)
-                    .clip(CircleShape)
-                    .background(if (member.online) LocaColors.SafetyGreen else LocaColors.TextTertiary)
-                    .border(2.dp, LocaColors.BackgroundDark, CircleShape)
-            )
-        }
-
-        Spacer(modifier = Modifier.width(14.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = if (member.isCurrentUser) "${member.name} (You)" else member.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = LocaColors.TextPrimary,
-                    fontWeight = FontWeight.SemiBold
-                )
-                if (member.battery > 0) {
-                    Spacer(modifier = Modifier.width(8.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(contentAlignment = Alignment.BottomEnd) {
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .background(getMemberAvatarColor(member)),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
-                        text = "${member.battery}%",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = when {
-                            member.battery <= 15 -> LocaColors.EmergencyRed
-                            member.battery <= 30 -> LocaColors.WarningAmber
-                            else -> LocaColors.TextTertiary
-                        }
+                        text = member.initials,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 17.sp
                     )
                 }
+
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .clip(CircleShape)
+                        .background(if (member.online) LocaColors.SafetyGreen else Color(0xFF9CA3AF))
+                        .border(2.dp, Color.White, CircleShape)
+                )
             }
 
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.width(14.dp))
 
-            Text(
-                text = if (member.address.isNotBlank()) member.address else if (member.online) "Live location sharing" else member.lastUpdatedText,
-                style = MaterialTheme.typography.bodySmall,
-                color = LocaColors.TextSecondary,
-                maxLines = 1
-            )
-        }
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = if (member.isCurrentUser) "${member.name} (You)" else member.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = LocaColors.TextDark,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (member.battery > 0) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(PillShape)
+                                .background(if (member.battery <= 20) Color(0xFFFEE2E2) else Color(0xFFF3F4F6))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "${member.battery}%",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (member.battery <= 20) LocaColors.EmergencyRed else LocaColors.TextDarkSecondary
+                                )
+                            )
+                        }
+                    }
+                }
 
-        if (canRemove) {
-            IconButton(
-                onClick = onRemove,
-                modifier = Modifier.size(36.dp)
-            ) {
+                Spacer(modifier = Modifier.height(3.dp))
+
+                Text(
+                    text = if (member.address.isNotBlank()) member.address else if (member.online) "Live location sharing" else member.lastUpdatedText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LocaColors.TextDarkSecondary,
+                    maxLines = 1
+                )
+            }
+
+            if (canRemove) {
+                IconButton(
+                    onClick = onRemove,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PersonRemove,
+                        contentDescription = "Remove Member",
+                        tint = LocaColors.EmergencyRed.copy(alpha = 0.8f),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            } else {
                 Icon(
-                    imageVector = Icons.Rounded.PersonRemove,
-                    contentDescription = "Remove Member",
-                    tint = LocaColors.EmergencyRed.copy(alpha = 0.8f),
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = Color(0xFFA1A1AA),
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -634,33 +735,46 @@ private fun ActivityRowCard(member: Member) {
         ActivityState.UNKNOWN -> Icons.Rounded.HelpOutline
     }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(LocaShapes.medium)
-            .background(LocaColors.GlassSurfaceDark)
-            .border(1.dp, LocaColors.GlassBorderLight, LocaShapes.medium)
-            .padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = Color.White,
+        shadowElevation = 1.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = LocaColors.PrimaryBlueHover,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(modifier = Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "${member.name}: $activityText",
-                style = MaterialTheme.typography.bodySmall,
-                color = LocaColors.TextPrimary
-            )
-            Text(
-                text = member.lastUpdatedText,
-                style = MaterialTheme.typography.labelSmall,
-                color = LocaColors.TextTertiary
-            )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFEDE9FE)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = LocaColors.Life360Purple,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "${member.name}: $activityText",
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    color = LocaColors.TextDark
+                )
+                Text(
+                    text = member.lastUpdatedText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LocaColors.TextDarkSecondary
+                )
+            }
         }
     }
 }

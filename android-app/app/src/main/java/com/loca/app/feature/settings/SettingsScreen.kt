@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
@@ -28,7 +29,6 @@ import com.loca.app.core.design.*
 import com.loca.app.core.location.LocaLocationService
 import com.loca.app.data.model.AccidentSensitivity
 import com.loca.app.data.model.TrackingMode
-import com.loca.app.feature.home.RealLocationHelper
 
 @Composable
 fun SettingsScreen(
@@ -39,9 +39,9 @@ fun SettingsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val user = uiState.currentUser
-    val userName = user?.name ?: "Shiva Prasad"
-    val userEmail = user?.email ?: "shiva@loca.app"
-    val userInitials = userName.split(" ").mapNotNull { it.firstOrNull()?.toString() }.take(2).joinToString("").uppercase().ifBlank { "SP" }
+    val userName = user?.name ?: "Demo User"
+    val userEmail = user?.email ?: "demo@loca.app"
+    val userInitials = userName.split(" ").mapNotNull { it.firstOrNull()?.toString() }.take(2).joinToString("").uppercase().ifBlank { "DU" }
     val memberId = user?.memberId ?: ""
     val context = androidx.compose.ui.platform.LocalContext.current
 
@@ -50,7 +50,7 @@ fun SettingsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(LocaColors.BackgroundDark)
+            .background(Color(0xFFF8FAFC))
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -66,18 +66,29 @@ fun SettingsScreen(
                     .padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                GlassIconButton(
-                    icon = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Back",
-                    onClick = onNavigateBack,
-                    size = 40.dp,
-                    iconSize = 18.dp
-                )
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                        .border(1.dp, Color(0xFFE5E7EB), CircleShape)
+                        .clickable { onNavigateBack() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        tint = LocaColors.TextDark,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
                 Spacer(modifier = Modifier.width(14.dp))
                 Text(
                     text = "Settings",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = LocaColors.TextPrimary
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        color = LocaColors.TextDark
+                    )
                 )
             }
 
@@ -93,7 +104,14 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(text = "ACCOUNT & PROFILE", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextTertiary)
+                        Text(
+                            text = "ACCOUNT & PROFILE",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 1.sp,
+                                color = Color(0xFF6B7280)
+                            )
+                        )
                         TextButton(
                             onClick = {
                                 editNameInput = userName
@@ -101,16 +119,18 @@ fun SettingsScreen(
                             },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                         ) {
-                            Icon(Icons.Rounded.Edit, contentDescription = null, tint = LocaColors.PrimaryBlueHover, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Rounded.Edit, contentDescription = null, tint = LocaColors.Life360Purple, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Edit Profile", color = LocaColors.PrimaryBlueHover, style = MaterialTheme.typography.labelMedium)
+                            Text("Edit Profile", color = LocaColors.Life360Purple, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
-                    GlassSurface(
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = LocaShapes.medium,
-                        backgroundColor = LocaColors.GlassSurfaceCard
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.White,
+                        shadowElevation = 1.dp,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Row(
@@ -125,23 +145,30 @@ fun SettingsScreen(
                                         modifier = Modifier
                                             .size(46.dp)
                                             .clip(CircleShape)
-                                            .background(LocaColors.PrimaryBlue),
+                                            .background(LocaColors.Life360Purple),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(userInitials, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                     }
                                     Spacer(modifier = Modifier.width(14.dp))
                                     Column {
-                                        Text(userName, style = MaterialTheme.typography.titleMedium, color = LocaColors.TextPrimary)
-                                        Text("$userEmail · Active Session", style = MaterialTheme.typography.bodyMedium, color = LocaColors.TextSecondary)
+                                        Text(userName, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
+                                        Text("$userEmail · Active Session", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6B7280))
                                     }
                                 }
-                                StatusBadge(text = "Active", dotColor = LocaColors.SafetyGreen)
+                                Box(
+                                    modifier = Modifier
+                                        .clip(PillShape)
+                                        .background(Color(0xFFDCFCE7))
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Text("Active", color = Color(0xFF15803D), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
                             }
 
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 16.dp),
-                                color = LocaColors.GlassBorder
+                                color = Color(0xFFF3F4F6)
                             )
 
                             // Permanent Public Member ID
@@ -149,9 +176,9 @@ fun SettingsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(16.dp)
-                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                                    .background(Color(0x221E293B))
-                                    .border(1.dp, LocaColors.GlassBorder, androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0xFFF5F3FF))
+                                    .border(1.dp, Color(0xFFDDD6FE), RoundedCornerShape(12.dp))
                                     .padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
@@ -164,7 +191,7 @@ fun SettingsScreen(
                                             fontWeight = FontWeight.Bold,
                                             letterSpacing = 1.sp
                                         ),
-                                        color = LocaColors.TextTertiary
+                                        color = Color(0xFF6B7280)
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
@@ -173,7 +200,7 @@ fun SettingsScreen(
                                             fontWeight = FontWeight.Bold,
                                             letterSpacing = 1.5.sp
                                         ),
-                                        color = LocaColors.PrimaryBlueHover
+                                        color = LocaColors.Life360Purple
                                     )
                                 }
 
@@ -190,7 +217,7 @@ fun SettingsScreen(
                                     Icon(
                                         imageVector = Icons.Rounded.ContentCopy,
                                         contentDescription = "Copy Member ID",
-                                        tint = LocaColors.PrimaryBlueHover,
+                                        tint = LocaColors.Life360Purple,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -201,16 +228,25 @@ fun SettingsScreen(
 
                 // 2. Accident Protection Settings
                 item {
-                    Text(text = "ACCIDENT PROTECTION HEURISTICS", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextTertiary)
+                    Text(
+                        text = "ACCIDENT PROTECTION HEURISTICS",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.sp,
+                            color = Color(0xFF6B7280)
+                        )
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
-                    GlassSurface(
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = LocaShapes.medium,
-                        backgroundColor = LocaColors.GlassSurfaceCard
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.White,
+                        shadowElevation = 1.dp,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text("Impact Sensitivity Threshold", style = MaterialTheme.typography.titleMedium, color = LocaColors.TextPrimary)
-                            Text("Calibrates motion heuristics for vehicle impact vs severe bumps", style = MaterialTheme.typography.bodyMedium, color = LocaColors.TextSecondary)
+                            Text("Impact Sensitivity Threshold", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
+                            Text("Calibrates motion heuristics for vehicle impact vs severe bumps", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6B7280))
 
                             Spacer(modifier = Modifier.height(12.dp))
 
@@ -221,7 +257,7 @@ fun SettingsScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(PillShape)
-                                            .background(if (isSelected) LocaColors.PrimaryBlue else Color(0x1FFFFFFF))
+                                            .background(if (isSelected) LocaColors.Life360Purple else Color(0xFFF3F4F6))
                                             .clickable { viewModel.setSensitivity(sens) }
                                             .padding(vertical = 10.dp),
                                         contentAlignment = Alignment.Center
@@ -229,7 +265,7 @@ fun SettingsScreen(
                                         Text(
                                             text = sens.name.lowercase().replaceFirstChar { it.uppercase() },
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                color = Color.White,
+                                                color = if (isSelected) Color.White else Color(0xFF374151),
                                                 fontWeight = FontWeight.Bold
                                             )
                                         )
@@ -237,10 +273,10 @@ fun SettingsScreen(
                                 }
                             }
 
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp), color = LocaColors.GlassBorder)
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp), color = Color(0xFFF3F4F6))
 
-                            Text("SOS Countdown Duration", style = MaterialTheme.typography.titleMedium, color = LocaColors.TextPrimary)
-                            Text("Seconds before automated SOS alert broadcasts to Circle", style = MaterialTheme.typography.bodyMedium, color = LocaColors.TextSecondary)
+                            Text("SOS Countdown Duration", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
+                            Text("Seconds before automated SOS alert broadcasts to Circle", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6B7280))
 
                             Spacer(modifier = Modifier.height(12.dp))
 
@@ -251,7 +287,7 @@ fun SettingsScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(PillShape)
-                                            .background(if (isSelected) LocaColors.PrimaryBlue else Color(0x1FFFFFFF))
+                                            .background(if (isSelected) LocaColors.Life360Purple else Color(0xFFF3F4F6))
                                             .clickable { viewModel.setCountdownDuration(sec) }
                                             .padding(vertical = 10.dp),
                                         contentAlignment = Alignment.Center
@@ -259,7 +295,7 @@ fun SettingsScreen(
                                         Text(
                                             text = "$sec sec",
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                color = Color.White,
+                                                color = if (isSelected) Color.White else Color(0xFF374151),
                                                 fontWeight = FontWeight.Bold
                                             )
                                         )
@@ -272,12 +308,21 @@ fun SettingsScreen(
 
                 // 3. Location & Privacy
                 item {
-                    Text(text = "LOCATION & PRIVACY", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextTertiary)
+                    Text(
+                        text = "LOCATION & PRIVACY",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.sp,
+                            color = Color(0xFF6B7280)
+                        )
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
-                    GlassSurface(
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = LocaShapes.medium,
-                        backgroundColor = LocaColors.GlassSurfaceCard
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.White,
+                        shadowElevation = 1.dp,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(
@@ -286,17 +331,21 @@ fun SettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("Precise Location Sharing", style = MaterialTheme.typography.titleMedium, color = LocaColors.TextPrimary)
-                                    Text("Share high-accuracy GPS with active Circle members", style = MaterialTheme.typography.bodyMedium, color = LocaColors.TextSecondary)
+                                    Text("Precise Location Sharing", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
+                                    Text("Share high-accuracy GPS with active Circle members", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6B7280))
                                 }
                                 Switch(
                                     checked = uiState.locationSharingEnabled,
                                     onCheckedChange = { viewModel.toggleLocationSharing() },
-                                    colors = SwitchDefaults.colors(checkedTrackColor = LocaColors.PrimaryBlue)
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = Color.White,
+                                        checkedTrackColor = LocaColors.Life360Purple,
+                                        uncheckedTrackColor = Color(0xFFE5E7EB)
+                                    )
                                 )
                             }
 
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = LocaColors.GlassBorder)
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = Color(0xFFF3F4F6))
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -304,20 +353,24 @@ fun SettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("Driving Analytics Logging", style = MaterialTheme.typography.titleMedium, color = LocaColors.TextPrimary)
-                                    Text("Calculate safety scores and speed metrics during trips", style = MaterialTheme.typography.bodyMedium, color = LocaColors.TextSecondary)
+                                    Text("Driving Analytics Logging", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
+                                    Text("Calculate safety scores and speed metrics during trips", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6B7280))
                                 }
                                 Switch(
                                     checked = uiState.drivingAnalyticsEnabled,
                                     onCheckedChange = { viewModel.toggleDrivingAnalytics() },
-                                    colors = SwitchDefaults.colors(checkedTrackColor = LocaColors.PrimaryBlue)
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = Color.White,
+                                        checkedTrackColor = LocaColors.Life360Purple,
+                                        uncheckedTrackColor = Color(0xFFE5E7EB)
+                                    )
                                 )
                             }
                         }
                     }
                 }
 
-                // 3b. Tracking Health & Power Modes (Phase 3 & Phase 18)
+                // 3b. Tracking Health & Power Modes
                 item {
                     val isTracking by LocaLocationService.isServiceRunning.collectAsStateWithLifecycle()
                     val isPaused by LocaLocationService.isPaused.collectAsStateWithLifecycle()
@@ -335,16 +388,25 @@ fun SettingsScreen(
                         }
                     }
 
-                    Text(text = "TRACKING HEALTH & POWER MODES", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextTertiary)
+                    Text(
+                        text = "TRACKING HEALTH & POWER MODES",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.sp,
+                            color = Color(0xFF6B7280)
+                        )
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
-                    GlassSurface(
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = LocaShapes.medium,
-                        backgroundColor = LocaColors.GlassSurfaceCard
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.White,
+                        shadowElevation = 1.dp,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text("Tracking Frequency Mode", style = MaterialTheme.typography.titleMedium, color = LocaColors.TextPrimary)
-                            Text("Adapts GPS interval and displacement thresholds", style = MaterialTheme.typography.bodyMedium, color = LocaColors.TextSecondary)
+                            Text("Tracking Frequency Mode", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
+                            Text("Adapts GPS interval and displacement thresholds", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6B7280))
 
                             Spacer(modifier = Modifier.height(12.dp))
 
@@ -360,7 +422,7 @@ fun SettingsScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(PillShape)
-                                            .background(if (isSelected) LocaColors.PrimaryBlue else Color(0x1FFFFFFF))
+                                            .background(if (isSelected) LocaColors.Life360Purple else Color(0xFFF3F4F6))
                                             .clickable {
                                                 LocaLocationService.setMode(context, mode)
                                             }
@@ -370,7 +432,7 @@ fun SettingsScreen(
                                         Text(
                                             text = label,
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                color = Color.White,
+                                                color = if (isSelected) Color.White else Color(0xFF374151),
                                                 fontWeight = FontWeight.Bold
                                             )
                                         )
@@ -378,7 +440,7 @@ fun SettingsScreen(
                                 }
                             }
 
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp), color = LocaColors.GlassBorder)
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp), color = Color(0xFFF3F4F6))
 
                             // Status & Diagnostics
                             Row(
@@ -388,7 +450,7 @@ fun SettingsScreen(
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     val statusDotColor = when {
-                                        !isTracking -> LocaColors.TextTertiary
+                                        !isTracking -> Color(0xFF9CA3AF)
                                         isPaused -> LocaColors.WarningAmber
                                         else -> LocaColors.SafetyGreen
                                     }
@@ -404,7 +466,7 @@ fun SettingsScreen(
                                             .background(statusDotColor)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text(statusText, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = LocaColors.TextPrimary)
+                                    Text(statusText, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = LocaColors.TextDark)
                                 }
 
                                 if (isTracking) {
@@ -416,13 +478,13 @@ fun SettingsScreen(
                                             },
                                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                                         ) {
-                                            Text(if (isPaused) "Resume" else "Pause", color = LocaColors.PrimaryBlueHover, style = MaterialTheme.typography.labelMedium)
+                                            Text(if (isPaused) "Resume" else "Pause", color = LocaColors.Life360Purple, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
                                         }
                                         TextButton(
                                             onClick = { LocaLocationService.stop(context) },
                                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                                         ) {
-                                            Text("Stop", color = LocaColors.EmergencyRed, style = MaterialTheme.typography.labelMedium)
+                                            Text("Stop", color = LocaColors.EmergencyRed, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
                                         }
                                     }
                                 } else {
@@ -430,7 +492,7 @@ fun SettingsScreen(
                                         onClick = { LocaLocationService.start(context) },
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                                     ) {
-                                        Text("Start Tracking", color = LocaColors.PrimaryBlueHover, style = MaterialTheme.typography.labelMedium)
+                                        Text("Start Tracking", color = LocaColors.Life360Purple, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
                                     }
                                 }
                             }
@@ -442,31 +504,33 @@ fun SettingsScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                GlassSurface(
+                                Surface(
                                     modifier = Modifier.weight(1f),
-                                    shape = LocaShapes.small,
-                                    backgroundColor = Color(0x0FFFFFFF)
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = Color(0xFFF9FAFB),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp)) {
-                                        Text("Last GPS Fix", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextTertiary)
+                                        Text("Last GPS Fix", style = MaterialTheme.typography.labelSmall, color = Color(0xFF6B7280))
                                         Text(
                                             text = formatTimeAgo(locaPrefs.lastGpsFixTimestamp),
                                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = LocaColors.TextPrimary
+                                            color = LocaColors.TextDark
                                         )
                                     }
                                 }
-                                GlassSurface(
+                                Surface(
                                     modifier = Modifier.weight(1f),
-                                    shape = LocaShapes.small,
-                                    backgroundColor = Color(0x0FFFFFFF)
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = Color(0xFFF9FAFB),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp)) {
-                                        Text("Last Server Sync", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextTertiary)
+                                        Text("Last Server Sync", style = MaterialTheme.typography.labelSmall, color = Color(0xFF6B7280))
                                         Text(
                                             text = formatTimeAgo(locaPrefs.lastSuccessfulUploadTimestamp),
                                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = LocaColors.TextPrimary
+                                            color = LocaColors.TextDark
                                         )
                                     }
                                 }
@@ -488,12 +552,12 @@ fun SettingsScreen(
                                         context.startActivity(intent)
                                     },
                                     modifier = Modifier.weight(1f),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0x26FFFFFF)),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF3F4F6)),
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Security, contentDescription = null, modifier = Modifier.size(14.dp), tint = LocaColors.TextPrimary)
+                                    Icon(Icons.Rounded.Security, contentDescription = null, modifier = Modifier.size(14.dp), tint = LocaColors.TextDark)
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("App Permissions", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextPrimary)
+                                    Text("Permissions", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = LocaColors.TextDark)
                                 }
 
                                 Button(
@@ -504,29 +568,36 @@ fun SettingsScreen(
                                         context.startActivity(intent)
                                     },
                                     modifier = Modifier.weight(1f),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0x26FFFFFF)),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF3F4F6)),
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                                 ) {
-                                    Icon(Icons.Rounded.LocationSearching, contentDescription = null, modifier = Modifier.size(14.dp), tint = LocaColors.TextPrimary)
+                                    Icon(Icons.Rounded.LocationSearching, contentDescription = null, modifier = Modifier.size(14.dp), tint = LocaColors.TextDark)
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("GPS Settings", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextPrimary)
+                                    Text("GPS Settings", style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = LocaColors.TextDark)
                                 }
                             }
                         }
                     }
                 }
 
-                // 4. Account Actions / Logout
+                // 4. Session & Actions / Logout
                 item {
-                    Text(text = "SESSION & ACTIONS", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextTertiary)
+                    Text(
+                        text = "SESSION & ACTIONS",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.sp,
+                            color = Color(0xFF6B7280)
+                        )
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
-                    GlassSurface(
+                    Surface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { viewModel.setLogoutConfirmOpen(true) },
-                        shape = LocaShapes.medium,
-                        backgroundColor = Color(0x26EF4444),
-                        borderColor = Color(0x66EF4444)
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0xFFFEF2F2),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFEE2E2))
                     ) {
                         Row(
                             modifier = Modifier
@@ -552,7 +623,7 @@ fun SettingsScreen(
                             Text(
                                 text = "Sign out of account",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = LocaColors.TextSecondary
+                                color = Color(0xFF991B1B)
                             )
                         }
                     }
@@ -560,14 +631,23 @@ fun SettingsScreen(
 
                 // 4b. Hardware & Sensor Diagnostics
                 item {
-                    Text(text = "HARDWARE & SENSORS", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextTertiary)
+                    Text(
+                        text = "HARDWARE & SENSORS",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.sp,
+                            color = Color(0xFF6B7280)
+                        )
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
-                    GlassSurface(
+                    Surface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onNavigateToDiagnostics() },
-                        shape = LocaShapes.medium,
-                        backgroundColor = LocaColors.GlassSurfaceCard
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.White,
+                        shadowElevation = 1.dp,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
                     ) {
                         Row(
                             modifier = Modifier
@@ -577,30 +657,38 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Speed,
-                                    contentDescription = "Sensor Diagnostics",
-                                    tint = LocaColors.PrimaryBlueHover,
-                                    modifier = Modifier.size(22.dp)
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(LocaColors.Life360PurpleLight),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Speed,
+                                        contentDescription = "Sensor Diagnostics",
+                                        tint = LocaColors.Life360Purple,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
                                     Text(
                                         text = "Sensor Diagnostic Center",
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = LocaColors.TextPrimary
+                                        color = LocaColors.TextDark
                                     )
                                     Text(
                                         text = "Verify phone sensors & run pipeline diagnostic",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = LocaColors.TextSecondary
+                                        color = Color(0xFF6B7280)
                                     )
                                 }
                             }
                             Icon(
                                 imageVector = Icons.Rounded.ChevronRight,
                                 contentDescription = null,
-                                tint = LocaColors.TextSecondary
+                                tint = Color(0xFF9CA3AF)
                             )
                         }
                     }
@@ -608,20 +696,29 @@ fun SettingsScreen(
 
                 // 5. About Product
                 item {
-                    Text(text = "ABOUT PRODUCT", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextTertiary)
+                    Text(
+                        text = "ABOUT PRODUCT",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.sp,
+                            color = Color(0xFF6B7280)
+                        )
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
-                    GlassSurface(
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = LocaShapes.medium,
-                        backgroundColor = LocaColors.GlassSurfaceCard
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.White,
+                        shadowElevation = 1.dp,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text("Loca Safety Platform", style = MaterialTheme.typography.titleMedium, color = LocaColors.TextPrimary)
-                            Text("Version 2.4.0-prod · Native Android Kotlin Edition", style = MaterialTheme.typography.bodyMedium, color = LocaColors.TextSecondary)
+                            Text("Loca Safety Platform", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
+                            Text("Version 2.4.0-prod · Native Android Kotlin Edition", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6B7280))
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = "Stay connected. Know where they are. Know when something changes. Get help when it matters.",
-                                style = MaterialTheme.typography.bodyMedium.copy(color = LocaColors.TextTertiary)
+                                style = MaterialTheme.typography.bodyMedium.copy(color = Color(0xFF9CA3AF))
                             )
                         }
                     }
@@ -641,8 +738,9 @@ fun SettingsScreen(
 
             AlertDialog(
                 onDismissRequest = { if (!uiState.isSavingProfile) viewModel.setEditProfileDialogOpen(false) },
-                containerColor = LocaColors.GlassSurfaceSheet,
-                title = { Text("Edit Profile & Preferences", color = LocaColors.TextPrimary, fontWeight = FontWeight.Bold) },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(20.dp),
+                title = { Text("Edit Profile & Preferences", color = LocaColors.TextDark, fontWeight = FontWeight.Bold) },
                 text = {
                     LazyColumn(
                         modifier = Modifier.fillMaxWidth(),
@@ -664,10 +762,10 @@ fun SettingsScreen(
                                 singleLine = true,
                                 isError = nameVal.isBlank(),
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = LocaColors.TextPrimary,
-                                    unfocusedTextColor = LocaColors.TextPrimary,
-                                    focusedBorderColor = LocaColors.PrimaryBlue,
-                                    unfocusedBorderColor = LocaColors.GlassBorder
+                                    focusedTextColor = LocaColors.TextDark,
+                                    unfocusedTextColor = LocaColors.TextDark,
+                                    focusedBorderColor = LocaColors.Life360Purple,
+                                    unfocusedBorderColor = Color(0xFFE5E7EB)
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -680,18 +778,18 @@ fun SettingsScreen(
                                 label = { Text("Phone Number") },
                                 singleLine = true,
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = LocaColors.TextPrimary,
-                                    unfocusedTextColor = LocaColors.TextPrimary,
-                                    focusedBorderColor = LocaColors.PrimaryBlue,
-                                    unfocusedBorderColor = LocaColors.GlassBorder
+                                    focusedTextColor = LocaColors.TextDark,
+                                    unfocusedTextColor = LocaColors.TextDark,
+                                    focusedBorderColor = LocaColors.Life360Purple,
+                                    unfocusedBorderColor = Color(0xFFE5E7EB)
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
 
                         item {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = LocaColors.GlassBorder)
-                            Text("Emergency Contact", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextTertiary)
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = Color(0xFFF3F4F6))
+                            Text("Emergency Contact", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = Color(0xFF6B7280))
                         }
 
                         item {
@@ -701,10 +799,10 @@ fun SettingsScreen(
                                 label = { Text("Emergency Contact Name") },
                                 singleLine = true,
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = LocaColors.TextPrimary,
-                                    unfocusedTextColor = LocaColors.TextPrimary,
-                                    focusedBorderColor = LocaColors.PrimaryBlue,
-                                    unfocusedBorderColor = LocaColors.GlassBorder
+                                    focusedTextColor = LocaColors.TextDark,
+                                    unfocusedTextColor = LocaColors.TextDark,
+                                    focusedBorderColor = LocaColors.Life360Purple,
+                                    unfocusedBorderColor = Color(0xFFE5E7EB)
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -717,18 +815,18 @@ fun SettingsScreen(
                                 label = { Text("Emergency Contact Phone") },
                                 singleLine = true,
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = LocaColors.TextPrimary,
-                                    unfocusedTextColor = LocaColors.TextPrimary,
-                                    focusedBorderColor = LocaColors.PrimaryBlue,
-                                    unfocusedBorderColor = LocaColors.GlassBorder
+                                    focusedTextColor = LocaColors.TextDark,
+                                    unfocusedTextColor = LocaColors.TextDark,
+                                    focusedBorderColor = LocaColors.Life360Purple,
+                                    unfocusedBorderColor = Color(0xFFE5E7EB)
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
 
                         item {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = LocaColors.GlassBorder)
-                            Text("Preferred Speed Unit", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextTertiary)
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = Color(0xFFF3F4F6))
+                            Text("Preferred Speed Unit", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = Color(0xFF6B7280))
                             Spacer(modifier = Modifier.height(4.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 listOf("kmh" to "Metric (km/h)", "mph" to "Imperial (mph)").forEach { (unit, label) ->
@@ -737,25 +835,25 @@ fun SettingsScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(PillShape)
-                                            .background(if (isSel) LocaColors.PrimaryBlue else Color(0x22FFFFFF))
+                                            .background(if (isSel) LocaColors.Life360Purple else Color(0xFFF3F4F6))
                                             .clickable { speedUnitVal = unit }
                                             .padding(vertical = 8.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text(label, color = if (isSel) Color.White else LocaColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        Text(label, color = if (isSel) Color.White else Color(0xFF374151), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
                         }
 
                         item {
-                            Text("Speed Warning Threshold: ${speedThreshVal.toInt()} km/h", style = MaterialTheme.typography.bodySmall, color = LocaColors.TextSecondary)
+                            Text("Speed Warning Threshold: ${speedThreshVal.toInt()} km/h", style = MaterialTheme.typography.bodySmall, color = Color(0xFF6B7280))
                             Slider(
                                 value = speedThreshVal,
                                 onValueChange = { speedThreshVal = it },
                                 valueRange = 40f..150f,
                                 steps = 10,
-                                colors = SliderDefaults.colors(thumbColor = LocaColors.PrimaryBlue, activeTrackColor = LocaColors.PrimaryBlue)
+                                colors = SliderDefaults.colors(thumbColor = LocaColors.Life360Purple, activeTrackColor = LocaColors.Life360Purple)
                             )
                         }
 
@@ -765,8 +863,16 @@ fun SettingsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("Location Sharing with Circle", style = MaterialTheme.typography.bodySmall, color = LocaColors.TextPrimary)
-                                Switch(checked = locSharingVal, onCheckedChange = { locSharingVal = it })
+                                Text("Location Sharing with Circle", style = MaterialTheme.typography.bodySmall, color = LocaColors.TextDark)
+                                Switch(
+                                    checked = locSharingVal,
+                                    onCheckedChange = { locSharingVal = it },
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = Color.White,
+                                        checkedTrackColor = LocaColors.Life360Purple,
+                                        uncheckedTrackColor = Color(0xFFE5E7EB)
+                                    )
+                                )
                             }
                         }
                     }
@@ -785,13 +891,14 @@ fun SettingsScreen(
                             )
                         },
                         enabled = !uiState.isSavingProfile && nameVal.isNotBlank(),
-                        colors = ButtonDefaults.buttonColors(containerColor = LocaColors.PrimaryBlue)
+                        shape = PillShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = LocaColors.Life360Purple)
                     ) {
                         if (uiState.isSavingProfile) {
                             CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
                             Spacer(modifier = Modifier.width(6.dp))
                         }
-                        Text("Save")
+                        Text("Save", fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
@@ -799,7 +906,7 @@ fun SettingsScreen(
                         onClick = { viewModel.setEditProfileDialogOpen(false) },
                         enabled = !uiState.isSavingProfile
                     ) {
-                        Text("Cancel", color = LocaColors.TextPrimary)
+                        Text("Cancel", color = Color(0xFF6B7280))
                     }
                 }
             )
@@ -809,18 +916,20 @@ fun SettingsScreen(
         if (uiState.isLogoutConfirmOpen) {
             AlertDialog(
                 onDismissRequest = { viewModel.setLogoutConfirmOpen(false) },
-                containerColor = LocaColors.GlassSurfaceSheet,
-                title = { Text("Log Out of Loca?", color = LocaColors.TextPrimary, fontWeight = FontWeight.Bold) },
+                containerColor = Color.White,
+                shape = RoundedCornerShape(20.dp),
+                title = { Text("Log Out of Loca?", color = LocaColors.TextDark, fontWeight = FontWeight.Bold) },
                 text = {
                     Text(
                         text = "Are you sure you want to log out? You will need to sign in again to access your live location, circles, and emergency alerts.",
-                        color = LocaColors.TextSecondary,
+                        color = Color(0xFF6B7280),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 },
                 confirmButton = {
                     Button(
                         onClick = { viewModel.logout(onLogout) },
+                        shape = PillShape,
                         colors = ButtonDefaults.buttonColors(containerColor = LocaColors.EmergencyRed)
                     ) {
                         Text("Log Out", color = Color.White, fontWeight = FontWeight.Bold)
@@ -828,7 +937,7 @@ fun SettingsScreen(
                 },
                 dismissButton = {
                     TextButton(onClick = { viewModel.setLogoutConfirmOpen(false) }) {
-                        Text("Cancel", color = LocaColors.TextPrimary)
+                        Text("Cancel", color = Color(0xFF6B7280))
                     }
                 }
             )

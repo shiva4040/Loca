@@ -9,7 +9,7 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector?
     data object Location : Screen("location", "Location", Icons.Rounded.LocationOn)
     data object Driving : Screen("driving", "Driving", Icons.Rounded.DirectionsCar)
     data object Safety : Screen("safety", "Safety", Icons.Rounded.Shield)
-    data object Members : Screen("members", "Members", Icons.Rounded.People)
+    data object Members : Screen("members", "Membership", Icons.Rounded.Star)
 
     // Secondary Full / Modal Destinations
     data object Places : Screen("places", "Saved Places", Icons.Rounded.Place)
