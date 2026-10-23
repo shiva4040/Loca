@@ -267,11 +267,11 @@ fun MemberDetailSheet(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Speed Box
-                Surface(
+                // Speed Box
+                NeuCard(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFFF8FAFC),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                    elevation = 3.dp
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -301,11 +301,10 @@ fun MemberDetailSheet(
                 }
 
                 // Battery Box
-                Surface(
+                NeuCard(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFFF8FAFC),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                    elevation = 3.dp
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -335,11 +334,10 @@ fun MemberDetailSheet(
                 }
 
                 // Motion / Activity State Box
-                Surface(
+                NeuCard(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFFF8FAFC),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                    elevation = 3.dp
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

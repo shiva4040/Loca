@@ -25,6 +25,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -107,14 +109,12 @@ fun SafetyScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 contentPadding = PaddingValues(bottom = 100.dp)
             ) {
-                // 1. Life360 Crash Alerts Top Card
+                // 1. Life360 Crash Alerts Top Card (Neu-Skeuomorphic Tile)
                 item {
-                    Surface(
+                    NeuCard(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(20.dp),
-                        color = Color.White,
-                        shadowElevation = 2.dp,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                        elevation = 6.dp
                     ) {
                         Column(modifier = Modifier.padding(20.dp)) {
                             Row(
@@ -128,9 +128,15 @@ fun SafetyScreen(
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(36.dp)
+                                            .size(40.dp)
+                                            .shadow(3.dp, CircleShape, ambientColor = Color(0x3310B981), spotColor = Color(0x3310B981))
                                             .clip(CircleShape)
-                                            .background(Color(0xFFDCFCE7)),
+                                            .background(
+                                                Brush.radialGradient(
+                                                    listOf(Color(0xFFDCFCE7), Color(0xFFBBF7D0))
+                                                )
+                                            )
+                                            .border(skeuoBevelBorder(width = 1.dp, lightColor = Color.White), CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
@@ -158,14 +164,12 @@ fun SafetyScreen(
                                     }
                                 }
 
-                                Button(
+                                NeuButton(
+                                    text = "Impact Center",
                                     onClick = onNavigateToImpactCenter,
-                                    shape = PillShape,
-                                    colors = ButtonDefaults.buttonColors(containerColor = LocaColors.Life360Purple),
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
-                                ) {
-                                    Text("Impact Center", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                }
+                                    isPrimary = true,
+                                    elevation = 4.dp
+                                )
                             }
 
                             Spacer(modifier = Modifier.height(12.dp))
@@ -177,39 +181,59 @@ fun SafetyScreen(
                     }
                 }
 
-                // 1b. Loca Safety Score Card (Clean Life360 White Card)
+                // 1b. Loca Safety Score Card (Skeuomorphic Gauge Card)
                 item {
-                    Surface(
+                    NeuCard(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(20.dp),
-                        color = Color.White,
-                        shadowElevation = 2.dp,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                        elevation = 6.dp
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(20.dp),
+                                .padding(22.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Row(verticalAlignment = Alignment.Bottom) {
-                                Text(
-                                    text = "${safety.score}",
-                                    style = MaterialTheme.typography.displayLarge.copy(
-                                        fontSize = 52.sp,
-                                        fontWeight = FontWeight.Black,
-                                        color = LocaColors.SafetyGreen
+                            // Skeuomorphic Gauge Bezel
+                            Box(
+                                modifier = Modifier
+                                    .size(105.dp)
+                                    .shadow(6.dp, CircleShape, ambientColor = NeuColors.ShadowDarkSoft, spotColor = NeuColors.ShadowDark)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.radialGradient(
+                                            listOf(Color.White, Color(0xFFF1F5F9), Color(0xFFE2E8F0))
+                                        )
                                     )
-                                )
-                                Text(
-                                    text = " /100",
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        color = LocaColors.TextDarkSecondary,
-                                        fontWeight = FontWeight.Bold
+                                    .border(
+                                        skeuoBevelBorder(width = 2.dp, lightColor = Color.White, darkColor = Color(0x6664748B)),
+                                        CircleShape
                                     ),
-                                    modifier = Modifier.padding(bottom = 8.dp)
-                                )
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        text = "${safety.score}",
+                                        style = MaterialTheme.typography.displaySmall.copy(
+                                            fontSize = 38.sp,
+                                            fontWeight = FontWeight.Black,
+                                            color = LocaColors.SafetyGreen
+                                        )
+                                    )
+                                    Text(
+                                        text = "SCORE",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            color = LocaColors.TextDarkSecondary,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 9.sp,
+                                            letterSpacing = 1.sp
+                                        )
+                                    )
+                                }
                             }
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
                             Text(
                                 text = safety.status,
                                 style = MaterialTheme.typography.titleMedium.copy(
@@ -371,15 +395,9 @@ fun SafetyScreen(
                                     )
                                 }
 
-                                Switch(
+                                NeuSwitch(
                                     checked = active,
-                                    onCheckedChange = { viewModel.toggleImpactMonitoring() },
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = Color.White,
-                                        checkedTrackColor = if (isDegraded) LocaColors.WarningAmber else LocaColors.SafetyGreen,
-                                        uncheckedThumbColor = Color.LightGray,
-                                        uncheckedTrackColor = Color(0x33FFFFFF)
-                                    )
+                                    onCheckedChange = { viewModel.toggleImpactMonitoring() }
                                 )
                             }
 

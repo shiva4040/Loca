@@ -30,34 +30,25 @@ fun Life360ActionPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier
-            .shadow(4.dp, PillShape, ambientColor = Color(0x20000000), spotColor = Color(0x20000000))
-            .clip(PillShape)
-            .background(Color.White)
-            .border(0.8.dp, Color(0xFFE5E7EB), PillShape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = text,
-                tint = iconColor,
-                modifier = Modifier.size(17.dp)
-            )
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    color = LocaColors.TextDark,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp
-                )
-            )
-        }
+    val isSos = text.equals("SOS", ignoreCase = true)
+    if (isSos) {
+        NeuButton(
+            text = text,
+            leadingIcon = icon,
+            onClick = onClick,
+            modifier = modifier,
+            isEmergency = true,
+            elevation = 5.dp
+        )
+    } else {
+        NeuPill(
+            text = text,
+            icon = icon,
+            iconColor = iconColor,
+            onClick = onClick,
+            modifier = modifier,
+            elevation = 4.dp
+        )
     }
 }
 

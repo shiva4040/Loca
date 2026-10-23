@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -277,13 +278,18 @@ fun Life360MemberRowItem(
             Box(
                 modifier = Modifier.size(52.dp)
             ) {
-                // Circle Avatar
+                // Circle Avatar with Skeuomorphic Enamel Bezel & Specular Ring
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(46.dp)
                         .align(Alignment.TopStart)
+                        .shadow(3.dp, CircleShape, ambientColor = NeuColors.ShadowDarkSoft, spotColor = NeuColors.ShadowDark)
                         .clip(CircleShape)
-                        .background(avatarBg),
+                        .background(avatarBg)
+                        .border(
+                            skeuoBevelBorder(width = 1.5.dp, lightColor = Color.White, darkColor = Color(0x6664748B)),
+                            CircleShape
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -296,13 +302,14 @@ fun Life360MemberRowItem(
                     )
                 }
 
-                // Battery Pill Badge positioned at bottom-right corner of avatar
+                // Battery Pill Badge with tactile convex depth
                 Row(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
+                        .shadow(2.dp, PillShape, ambientColor = Color(0x33000000), spotColor = Color(0x33000000))
                         .clip(PillShape)
-                        .background(Color.White)
-                        .border(1.5.dp, Color.White, PillShape)
+                        .background(neuConvexBrush())
+                        .border(skeuoBevelBorder(width = 0.8.dp), PillShape)
                         .padding(horizontal = 4.dp, vertical = 1.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp)

@@ -29,7 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Reusable Frosted Glass Surface with subtle borders & soft drop shadow
+ * Neu-Skeuomorphic Tactile Surface:
+ * Features satin convex dome gradient, chamfered light-reflecting bevel,
+ * and diffused dual-depth drop shadow.
  */
 @Composable
 fun GlassSurface(
@@ -38,21 +40,28 @@ fun GlassSurface(
     backgroundColor: Color = LocaColors.GlassSurfaceDark,
     borderColor: Color = LocaColors.GlassBorder,
     borderWidth: Dp = 1.dp,
-    elevation: Dp = 8.dp,
+    elevation: Dp = 6.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(
         modifier = modifier
-            .shadow(elevation, shape, clip = false)
+            .shadow(
+                elevation = elevation,
+                shape = shape,
+                ambientColor = NeuColors.ShadowDarkSoft,
+                spotColor = NeuColors.ShadowDark
+            )
             .clip(shape)
-            .background(backgroundColor)
-            .border(borderWidth, borderColor, shape),
+            .background(neuConvexBrush())
+            .border(skeuoBevelBorder(width = borderWidth), shape),
         content = content
     )
 }
 
 /**
- * Glass Button with hover/press scale animation
+ * Neu-Skeuomorphic Glass/Ceramic Button:
+ * Tactile pill button with convex surface, skeuomorphic upper gloss sheen,
+ * and realistic press reaction.
  */
 @Composable
 fun GlassButton(
@@ -66,54 +75,21 @@ fun GlassButton(
     leadingIcon: ImageVector? = null,
     text: String
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (isPressed && enabled) 0.96f else 1.0f, label = "button_scale")
-
-    val effectiveContentColor = if (enabled) contentColor else contentColor.copy(alpha = 0.4f)
-    val effectiveBorderColor = if (enabled) borderColor else borderColor.copy(alpha = 0.2f)
-
-    GlassSurface(
-        modifier = modifier
-            .scale(scale)
-            .clickable(
-                enabled = enabled,
-                interactionSource = interactionSource,
-                indication = rememberRipple(color = Color.White),
-                onClick = onClick
-            ),
-        shape = shape,
-        backgroundColor = if (enabled) backgroundColor else backgroundColor.copy(alpha = 0.3f),
-        borderColor = effectiveBorderColor
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            if (leadingIcon != null) {
-                Icon(
-                    imageVector = leadingIcon,
-                    contentDescription = null,
-                    tint = effectiveContentColor,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    color = effectiveContentColor,
-                    fontSize = 14.sp
-                )
-            )
-        }
-    }
+    NeuButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        leadingIcon = leadingIcon,
+        isPrimary = false,
+        enabled = enabled,
+        shape = shape
+    )
 }
 
 /**
- * Primary Accent Button (Electric Blue gradient with subtle border)
+ * Primary Accent Button:
+ * Luxurious 3D tactile electric purple button with specular top reflection,
+ * subtle chamfer bevel, and rich purple depth drop shadow.
  */
 @Composable
 fun GlassPrimaryButton(
@@ -123,66 +99,20 @@ fun GlassPrimaryButton(
     text: String,
     leadingIcon: ImageVector? = null
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (isPressed && enabled) 0.96f else 1.0f, label = "primary_btn_scale")
-
-    val baseModifier = if (enabled) {
-        modifier
-            .scale(scale)
-            .shadow(12.dp, PillShape, ambientColor = LocaColors.PrimaryBlueGlow, spotColor = LocaColors.PrimaryBlue)
-    } else {
-        modifier.scale(scale)
-    }
-
-    val buttonBg = if (enabled) {
-        Brush.linearGradient(colors = listOf(LocaColors.PrimaryBlue, Color(0xFF1D4ED8)))
-    } else {
-        Brush.linearGradient(colors = listOf(Color(0xFF334155), Color(0xFF1E293B)))
-    }
-    val borderColor = if (enabled) Color(0x6693C5FD) else Color(0x33475569)
-    val contentColor = if (enabled) Color.White else Color(0x66FFFFFF)
-
-    Box(
-        modifier = baseModifier
-            .clip(PillShape)
-            .background(buttonBg)
-            .border(1.dp, borderColor, PillShape)
-            .clickable(
-                enabled = enabled,
-                interactionSource = interactionSource,
-                indication = rememberRipple(color = Color.White),
-                onClick = onClick
-            )
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            if (leadingIcon != null) {
-                Icon(
-                    imageVector = leadingIcon,
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-            Text(
-                text = text,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    color = contentColor,
-                    fontSize = 14.sp
-                )
-            )
-        }
-    }
+    NeuButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        leadingIcon = leadingIcon,
+        isPrimary = true,
+        enabled = enabled
+    )
 }
 
 /**
- * Emergency SOS Button (Vivid Crimson with alert glow)
+ * Emergency SOS Button:
+ * 3D convex crimson button with specular reflection, bright alert bevel,
+ * and deep red ambient glow shadow.
  */
 @Composable
 fun GlassEmergencyButton(
@@ -190,53 +120,17 @@ fun GlassEmergencyButton(
     modifier: Modifier = Modifier,
     text: String = "SOS"
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (isPressed) 0.94f else 1.0f, label = "sos_scale")
-
-    Box(
-        modifier = modifier
-            .scale(scale)
-            .shadow(16.dp, PillShape, ambientColor = LocaColors.EmergencyRedGlow, spotColor = LocaColors.EmergencyRed)
-            .clip(PillShape)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(LocaColors.EmergencyRed, LocaColors.EmergencyRedDark)
-                )
-            )
-            .border(1.5.dp, Color(0x99FECACA), PillShape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = rememberRipple(color = Color.White),
-                onClick = onClick
-            )
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(Color.White)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = text,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    color = Color.White,
-                    fontSize = 14.sp
-                )
-            )
-        }
-    }
+    NeuButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        isEmergency = true
+    )
 }
 
 /**
- * Circular Glass Icon Button
+ * Circular Neu-Skeuomorphic Icon Button:
+ * Tactile extruded ceramic disc with dual-ring bezel and embossed icon.
  */
 @Composable
 fun GlassIconButton(
@@ -249,36 +143,16 @@ fun GlassIconButton(
     isActive: Boolean = false,
     tint: Color = if (isActive) LocaColors.PrimaryBlue else LocaColors.TextPrimary
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (isPressed) 0.92f else 1.0f, label = "icon_btn_scale")
-
-    val bg = if (isActive) Color(0x333B82F6) else LocaColors.GlassSurfaceDark
-    val border = if (isActive) LocaColors.PrimaryBlue else LocaColors.GlassBorder
-
-    GlassSurface(
-        modifier = modifier
-            .size(size)
-            .scale(scale)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = rememberRipple(bounded = false, color = Color.White),
-                onClick = onClick
-            ),
-        shape = CircleShape,
-        backgroundColor = bg,
-        borderColor = border,
-        elevation = 8.dp
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier
-                .size(iconSize)
-                .align(Alignment.Center)
-        )
-    }
+    NeuIconButton(
+        icon = icon,
+        contentDescription = contentDescription,
+        onClick = onClick,
+        modifier = modifier,
+        size = size,
+        iconSize = iconSize,
+        iconTint = tint,
+        isActive = isActive
+    )
 }
 
 /**

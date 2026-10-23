@@ -30,23 +30,15 @@ fun Life360FloatingIconButton(
     size: androidx.compose.ui.unit.Dp = 44.dp,
     iconSize: androidx.compose.ui.unit.Dp = 20.dp
 ) {
-    Box(
-        modifier = modifier
-            .size(size)
-            .shadow(4.dp, CircleShape, ambientColor = Color(0x20000000), spotColor = Color(0x25000000))
-            .clip(CircleShape)
-            .background(Color.White)
-            .border(0.8.dp, Color(0xFFE5E7EB), CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = iconTint,
-            modifier = Modifier.size(iconSize)
-        )
-    }
+    NeuIconButton(
+        icon = icon,
+        contentDescription = contentDescription,
+        onClick = onClick,
+        modifier = modifier,
+        size = size,
+        iconSize = iconSize,
+        iconTint = iconTint
+    )
 }
 
 @Composable

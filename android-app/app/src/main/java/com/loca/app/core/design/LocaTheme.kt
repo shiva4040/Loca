@@ -16,11 +16,11 @@ private val Life360ColorScheme = lightColorScheme(
     tertiary = LocaColors.Life360Orange,
     error = LocaColors.EmergencyRed,
     onError = Color.White,
-    background = Color(0xFFF8FAFC),
+    background = Color(0xFFEFF3F8),
     onBackground = LocaColors.TextDark,
-    surface = Color.White,
+    surface = Color(0xFFF8FAFD),
     onSurface = LocaColors.TextDark,
-    surfaceVariant = Color(0xFFF3F4F6),
+    surfaceVariant = Color(0xFFE2E8F0),
     onSurfaceVariant = LocaColors.TextDarkSecondary
 )
 

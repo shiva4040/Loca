@@ -407,12 +407,10 @@ private fun WeeklyReportCard(
     onPrevWeek: () -> Unit,
     onNextWeek: () -> Unit
 ) {
-    Surface(
+    NeuCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = Color.White,
-        shadowElevation = 2.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+        elevation = 5.dp
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             // Header with week switcher
@@ -551,15 +549,11 @@ private fun DrivingSafetyCard(
     isUnavailable: Boolean = false,
     onClick: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick),
+    NeuCard(
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        shadowElevation = 1.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+        elevation = 4.dp,
+        onClick = onClick
     ) {
         Row(
             modifier = Modifier
@@ -613,14 +607,11 @@ private fun TripRouteCard(
     trip: Trip,
     onClick: () -> Unit
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
+    NeuCard(
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
-        shadowElevation = 1.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+        elevation = 4.dp,
+        onClick = onClick
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(

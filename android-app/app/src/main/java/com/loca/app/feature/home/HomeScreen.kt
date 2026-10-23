@@ -11,12 +11,14 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -375,41 +377,13 @@ fun HomeScreen(
             )
 
             // Top Center: Floating Circle Selector Pill
-            Box(
-                modifier = Modifier
-                    .shadow(4.dp, PillShape, ambientColor = Color(0x20000000), spotColor = Color(0x25000000))
-                    .clip(PillShape)
-                    .background(Color.White)
-                    .border(0.8.dp, Color(0xFFE5E7EB), PillShape)
-                    .clickable { viewModel.setCircleSelectorOpen(true) }
-                    .padding(horizontal = 16.dp, vertical = 9.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(LocaColors.SafetyGreen)
-                    )
-                    Text(
-                        text = uiState.currentCircle?.name ?: "Family",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            color = LocaColors.TextDark,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
-                        )
-                    )
-                    Icon(
-                        imageVector = Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = "Switch Circle",
-                        tint = Color(0xFF71717A),
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
+            NeuPill(
+                text = uiState.currentCircle?.name ?: "Family",
+                dotColor = LocaColors.SafetyGreen,
+                trailingIcon = Icons.Rounded.KeyboardArrowDown,
+                onClick = { viewModel.setCircleSelectorOpen(true) },
+                elevation = 5.dp
+            )
 
             // Top Right: Places & Notifications
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -820,7 +794,12 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(animatedSheetHeight)
-                    .shadow(16.dp, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                    .shadow(
+                        elevation = 16.dp,
+                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                        ambientColor = NeuColors.ShadowDarkSoft,
+                        spotColor = NeuColors.ShadowDark
+                    )
                     .pointerInput(isSheetExpanded) {
                         detectVerticalDragGestures(
                             onDragStart = { dragAccumulator = 0f },
@@ -844,8 +823,8 @@ fun HomeScreen(
                         )
                     },
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                color = Color.White,
-                border = androidx.compose.foundation.BorderStroke(0.8.dp, Color(0xFFE5E7EB))
+                color = Color(0xFFFBFDFF),
+                border = skeuoBevelBorder(width = 1.2.dp, lightColor = Color.White, darkColor = Color(0x3564748B))
             ) {
                 Column(
                     modifier = Modifier
@@ -853,21 +832,28 @@ fun HomeScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // 1. Drag handle (Tap to toggle expand/collapse)
+                    // 1. Tactile Inset Drag Groove (Tap to toggle expand/collapse)
                     Box(
                         modifier = Modifier
                             .padding(vertical = 4.dp)
-                            .width(38.dp)
-                            .height(4.dp)
+                            .width(42.dp)
+                            .height(5.dp)
                             .clip(PillShape)
-                            .background(Color(0xFFD1D5DB))
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color(0xFFCBD5E1), Color(0xFFF1F5F9))
+                                )
+                            )
+                            .border(
+                                BorderStroke(0.6.dp, Color(0x5594A3B8)),
+                                PillShape
+                            )
                             .clickable { viewModel.setMemberListSheetOpen(!isSheetExpanded) }
                     )
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    // 2. Life360 Category Pills (Members, Pets, Keys, Luggage)
-                    // 2. Life360 Category Pills (Members, Pets, Keys, Luggage)
+                    // 2. Life360 Tactile Category Pills (Members, Pets, Keys, Luggage)
                     val categories = listOf("Members", "Pets", "Keys", "Luggage")
                     androidx.compose.foundation.lazy.LazyRow(
                         modifier = Modifier.fillMaxWidth(),
@@ -876,10 +862,33 @@ fun HomeScreen(
                     ) {
                         items(categories) { category ->
                             val isSelected = selectedCategory == category
+                            val (pillBg, pillBorder, pillShadow, contentColor) = if (isSelected) {
+                                Quad(
+                                    Brush.verticalGradient(listOf(NeuColors.PurpleTop, NeuColors.PurpleMid, NeuColors.PurpleBottom)),
+                                    BorderStroke(1.dp, Color(0x88DDD6FE)),
+                                    NeuColors.PurpleShadow,
+                                    Color.White
+                                )
+                            } else {
+                                Quad(
+                                    neuConvexBrush(),
+                                    skeuoBevelBorder(width = 0.8.dp),
+                                    NeuColors.ShadowDarkSoft,
+                                    Color(0xFF374151)
+                                )
+                            }
+
                             Row(
                                 modifier = Modifier
+                                    .shadow(
+                                        elevation = if (isSelected) 4.dp else 2.dp,
+                                        shape = PillShape,
+                                        ambientColor = pillShadow,
+                                        spotColor = pillShadow
+                                    )
                                     .clip(PillShape)
-                                    .background(if (isSelected) LocaColors.Life360PurpleDark else Color(0xFFF3F4F6))
+                                    .background(pillBg)
+                                    .border(pillBorder, PillShape)
                                     .clickable { selectedCategory = category }
                                     .padding(horizontal = 14.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -893,12 +902,12 @@ fun HomeScreen(
                                         else -> Icons.Rounded.Luggage
                                     },
                                     contentDescription = null,
-                                    tint = if (isSelected) Color.White else Color(0xFF374151),
+                                    tint = contentColor,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
                                     text = if (category == "Members") "Members (${uiState.members.size})" else category,
-                                    color = if (isSelected) Color.White else Color(0xFF374151),
+                                    color = contentColor,
                                     fontSize = 12.sp,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     maxLines = 1,
@@ -1020,7 +1029,9 @@ fun HomeScreen(
                             // Add Person Button
                             item {
                                 Spacer(modifier = Modifier.height(10.dp))
-                                Button(
+                                NeuButton(
+                                    text = "Add a person",
+                                    leadingIcon = Icons.Rounded.PersonAddAlt1,
                                     onClick = {
                                         viewModel.setMemberListSheetOpen(false)
                                         onNavigateToMembers()
@@ -1028,27 +1039,9 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(48.dp),
-                                    shape = PillShape,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = LocaColors.Life360Purple,
-                                        contentColor = Color.White
-                                    ),
-                                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.PersonAddAlt1,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "Add a person",
-                                        color = Color.White,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp
-                                    )
-                                }
+                                    isPrimary = true,
+                                    elevation = 6.dp
+                                )
                                 Spacer(modifier = Modifier.height(16.dp))
                             }
                         }
