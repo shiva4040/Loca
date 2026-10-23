@@ -377,11 +377,19 @@ class OfflineQueueDbHelper(context: Context) : SQLiteOpenHelper(
 
     fun saveImpactEvent(event: ImpactEvent, userId: String, circleId: String = "") {
         val db = writableDatabase
-        val evidenceJson = JSONObject(event.evidenceSummary).toString()
+        val evidenceMap = event.evidenceSummary.toMutableMap()
+        if (event.detectedByUserId != null) evidenceMap["detectedByUserId"] = event.detectedByUserId
+        if (event.detectedByUserName != null) evidenceMap["detectedByUserName"] = event.detectedByUserName
+        if (event.detectedByDeviceId != null) evidenceMap["detectedByDeviceId"] = event.detectedByDeviceId
+        if (event.detectedByDeviceName != null) evidenceMap["detectedByDeviceName"] = event.detectedByDeviceName
+        if (event.affectedUserId != null) evidenceMap["affectedUserId"] = event.affectedUserId
+        if (event.affectedUserName != null) evidenceMap["affectedUserName"] = event.affectedUserName
+
+        val evidenceJson = JSONObject(evidenceMap as Map<*, *>).toString()
         val values = ContentValues().apply {
             put(COL_IMP_ID, event.id)
-            put(COL_IMP_USER_ID, userId)
-            put(COL_IMP_CIRCLE_ID, circleId)
+            put(COL_IMP_USER_ID, event.detectedByUserId ?: userId)
+            put(COL_IMP_CIRCLE_ID, event.circleId ?: circleId)
             put(COL_IMP_TYPE, event.eventType.name)
             put(COL_IMP_DETECTED_AT, event.detectedAtMillis)
             put(COL_IMP_CONFIDENCE, event.confidenceScore)
@@ -512,6 +520,9 @@ class OfflineQueueDbHelper(context: Context) : SQLiteOpenHelper(
             } catch (_: Exception) {}
         }
 
+        val circleId = c.getString(c.getColumnIndexOrThrow(COL_IMP_CIRCLE_ID))
+        val userId = c.getString(c.getColumnIndexOrThrow(COL_IMP_USER_ID))
+
         return ImpactEvent(
             id = id,
             eventType = eventType,
@@ -527,7 +538,14 @@ class OfflineQueueDbHelper(context: Context) : SQLiteOpenHelper(
             locationAccuracyM = accuracy,
             locationTimestampMillis = locTime,
             isSynced = isSynced,
-            syncError = syncError
+            syncError = syncError,
+            circleId = circleId.takeIf { it.isNotBlank() },
+            detectedByUserId = (evidenceMap["detectedByUserId"] as? String) ?: userId.takeIf { it.isNotBlank() },
+            detectedByUserName = evidenceMap["detectedByUserName"] as? String,
+            detectedByDeviceId = evidenceMap["detectedByDeviceId"] as? String,
+            detectedByDeviceName = evidenceMap["detectedByDeviceName"] as? String,
+            affectedUserId = evidenceMap["affectedUserId"] as? String,
+            affectedUserName = evidenceMap["affectedUserName"] as? String
         )
     }
 }

@@ -89,8 +89,13 @@ interface EmergencyRepository {
     val emergencyStatus: StateFlow<EmergencyStatus>
     val activeEmergencyEvent: StateFlow<EmergencyEvent?>
     val countdownRemaining: StateFlow<Int>
+    val sosDeliveryStatus: StateFlow<String> get() = kotlinx.coroutines.flow.MutableStateFlow("IDLE")
     suspend fun triggerSOS(initiator: String = "Shiva")
     suspend fun simulateAccident()
+    suspend fun startAccidentCountdown(
+        event: com.loca.app.core.detection.ImpactEvent? = null,
+        durationSec: Int = 15
+    ) {}
     suspend fun markSafe()
     suspend fun acknowledgeEmergency()
     suspend fun resolveEmergency()
@@ -121,6 +126,7 @@ interface NotificationRepository {
     val notifications: StateFlow<List<NotificationItem>>
     suspend fun markAllAsRead()
     suspend fun markAsRead(id: String)
+    suspend fun dismissNotification(id: String) {}
     suspend fun refreshNotifications() {}
     fun clear() {}
 }

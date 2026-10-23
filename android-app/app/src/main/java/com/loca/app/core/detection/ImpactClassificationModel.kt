@@ -74,7 +74,7 @@ class RuleBasedImpactClassifier : ImpactClassifier {
         }
 
         // 3. Phone Drop check (Free-fall preceding impact or tumbling drop with post-event rest)
-        if (freeFall.hasFreeFallEvidence && peakMag >= 18.0f) {
+        if (freeFall.hasFreeFallEvidence && peakMag >= 20.0f) {
             val conf = when {
                 freeFall.durationMs >= 140f && features.postEventStationary -> 0.92f
                 freeFall.durationMs >= 90f -> 0.85f
@@ -91,8 +91,8 @@ class RuleBasedImpactClassifier : ImpactClassifier {
             )
         }
 
-        // 3b. Real-world short drop without full free-fall window (brief microgravity >=45ms followed by impact)
-        if (features.freeFallDurationMs >= 45f && peakMag >= 18.0f) {
+        // 3b. Real-world short drop without full free-fall window (microgravity >=80ms followed by impact >=24 m/s²)
+        if (features.freeFallDurationMs >= 80f && peakMag >= 24.0f) {
             return ClassificationResult(
                 eventType = ImpactEventType.POSSIBLE_PHONE_DROP,
                 severity = if (peakMag >= 38.0f) ImpactSeverity.MODERATE else ImpactSeverity.LOW,

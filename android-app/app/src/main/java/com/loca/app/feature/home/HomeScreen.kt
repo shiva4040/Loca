@@ -799,7 +799,8 @@ fun HomeScreen(
         if (uiState.emergencyStatus == EmergencyStatus.COUNTDOWN) {
             AccidentCountdownDialog(
                 countdownRemaining = uiState.countdownRemaining,
-                onImSafeClick = { viewModel.markSafe() }
+                onImSafeClick = { viewModel.markSafe() },
+                onSendSosNowClick = { viewModel.triggerSOS() }
             )
         }
 

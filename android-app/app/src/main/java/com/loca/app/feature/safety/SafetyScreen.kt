@@ -16,7 +16,20 @@ import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Warning
+import android.content.Context
+import android.content.Intent
+import android.media.AudioManager
+import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.rounded.BatteryAlert
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -43,6 +56,7 @@ fun SafetyScreen(
     viewModel: SafetyViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val safety = uiState.safetyScore
     val dateFormat = remember { SimpleDateFormat("h:mm a, MMM d", Locale.getDefault()) }
 
@@ -263,13 +277,30 @@ fun SafetyScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
+                                    val monStatus = uiState.monitoringStatus
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         StatusBadge(
-                                            text = if (active) (if (isDegraded) "DEGRADED" else "ACTIVE") else "PAUSED",
-                                            dotColor = if (active) (if (isDegraded) LocaColors.WarningAmber else LocaColors.SafetyGreen) else LocaColors.TextTertiary,
-                                            backgroundColor = if (active) (if (isDegraded) Color(0x33F59E0B) else Color(0x3310B981)) else Color(0x3364748B),
-                                            borderColor = if (active) (if (isDegraded) LocaColors.WarningAmber else LocaColors.SafetyGreen) else LocaColors.TextTertiary,
-                                            textColor = if (active) (if (isDegraded) LocaColors.WarningAmber else LocaColors.SafetyGreenLight) else LocaColors.TextSecondary
+                                            text = monStatus,
+                                            dotColor = when (monStatus) {
+                                                "ACTIVE" -> LocaColors.SafetyGreen
+                                                "DEGRADED" -> LocaColors.WarningAmber
+                                                else -> LocaColors.TextTertiary
+                                            },
+                                            backgroundColor = when (monStatus) {
+                                                "ACTIVE" -> Color(0x3310B981)
+                                                "DEGRADED" -> Color(0x33F59E0B)
+                                                else -> Color(0x3364748B)
+                                            },
+                                            borderColor = when (monStatus) {
+                                                "ACTIVE" -> LocaColors.SafetyGreen
+                                                "DEGRADED" -> LocaColors.WarningAmber
+                                                else -> LocaColors.TextTertiary
+                                            },
+                                            textColor = when (monStatus) {
+                                                "ACTIVE" -> LocaColors.SafetyGreenLight
+                                                "DEGRADED" -> LocaColors.WarningAmber
+                                                else -> LocaColors.TextSecondary
+                                            }
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
@@ -279,11 +310,10 @@ fun SafetyScreen(
                                         )
                                     }
                                     Text(
-                                        text = if (active) {
-                                            if (isDegraded) report?.degradationReason ?: "Sensor capability is partially degraded."
-                                            else "Multi-sensor fusion monitoring drops, mechanical shocks, and vehicle collisions."
-                                        } else {
-                                            "Sensor monitoring is paused. Background physical impacts will not be detected."
+                                        text = when (monStatus) {
+                                            "ACTIVE" -> "Continuous background sensor monitoring active via Foreground Service."
+                                            "DEGRADED" -> report?.degradationReason ?: "Sensor capability is partially degraded on this hardware."
+                                            else -> "Accident monitoring is stopped. Hardware sensors are not running."
                                         },
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = LocaColors.TextSecondary,
@@ -470,6 +500,318 @@ fun SafetyScreen(
                                     }
                                 }
                             }
+                        }
+                    }
+                }
+
+                // 4b. Emergency Countdown Duration
+                item {
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = GlassCardShape,
+                        backgroundColor = LocaColors.GlassSurfaceCard
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Rounded.Timer,
+                                    contentDescription = null,
+                                    tint = LocaColors.PrimaryBlueHover,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "EMERGENCY COUNTDOWN DURATION",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = LocaColors.TextTertiary
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Seconds to respond before emergency contacts are notified with live GPS coordinates.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LocaColors.TextSecondary
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(10, 15, 30).forEach { seconds ->
+                                    val isSelected = uiState.countdownDurationSec == seconds
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(PillShape)
+                                            .background(if (isSelected) LocaColors.EmergencyRed else Color(0x1AFFFFFF))
+                                            .border(1.dp, if (isSelected) LocaColors.EmergencyRed else LocaColors.GlassBorder, PillShape)
+                                            .clickable { viewModel.setCountdownDuration(seconds) }
+                                            .padding(vertical = 8.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "$seconds SEC",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = if (isSelected) Color.White else LocaColors.TextSecondary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 4c. Loud Emergency Sound & Alarm Test
+                item {
+                    val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager }
+                    val isMuted = remember(uiState) {
+                        audioManager?.let { am ->
+                            am.ringerMode == AudioManager.RINGER_MODE_SILENT ||
+                            am.ringerMode == AudioManager.RINGER_MODE_VIBRATE ||
+                            am.getStreamVolume(AudioManager.STREAM_ALARM) == 0
+                        } ?: false
+                    }
+
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = GlassCardShape,
+                        backgroundColor = LocaColors.GlassSurfaceCard,
+                        borderColor = if (uiState.isTestingEmergencyAlarm) LocaColors.EmergencyRed else LocaColors.GlassBorder
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = if (isMuted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
+                                        contentDescription = null,
+                                        tint = if (isMuted) LocaColors.WarningAmber else LocaColors.EmergencyRed,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "EMERGENCY SIREN & AUDIO",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = LocaColors.TextTertiary
+                                    )
+                                }
+                                if (isMuted) {
+                                    StatusBadge(
+                                        text = "DEVICE MUTED / VIBRATE",
+                                        dotColor = LocaColors.WarningAmber,
+                                        backgroundColor = Color(0x33F59E0B),
+                                        borderColor = LocaColors.WarningAmber,
+                                        textColor = LocaColors.WarningAmber
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "High-decibel alternating pulse siren routed through USAGE_ALARM stream. Audio focus is automatically acquired during emergencies.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LocaColors.TextSecondary
+                            )
+
+                            if (isMuted) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(Color(0x26F59E0B), LocaShapes.small)
+                                        .padding(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Rounded.Info, contentDescription = null, tint = LocaColors.WarningAmber, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "Alarm volume may be low or muted by system settings. LOCA does not silently override your system volume.",
+                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                        color = LocaColors.WarningAmber
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Button(
+                                onClick = {
+                                    if (uiState.isTestingEmergencyAlarm) {
+                                        viewModel.stopEmergencyAlarm()
+                                    } else {
+                                        viewModel.testEmergencyAlarm()
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (uiState.isTestingEmergencyAlarm) LocaColors.EmergencyRed else LocaColors.PrimaryBlue
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(
+                                    imageVector = if (uiState.isTestingEmergencyAlarm) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (uiState.isTestingEmergencyAlarm) "STOP EMERGENCY SIREN" else "TEST EMERGENCY SIREN (5s)",
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 4d. Background Reliability & Permissions Setup
+                item {
+                    val powerManager = remember { context.getSystemService(Context.POWER_SERVICE) as? PowerManager }
+                    val isIgnoringBatteryOptimizations = remember(uiState) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                            powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true
+                        } else true
+                    }
+
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = GlassCardShape,
+                        backgroundColor = LocaColors.GlassSurfaceCard
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Rounded.BatteryAlert,
+                                    contentDescription = null,
+                                    tint = if (isIgnoringBatteryOptimizations) LocaColors.SafetyGreenLight else LocaColors.WarningAmber,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "BACKGROUND SERVICE & PERMISSIONS",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = LocaColors.TextTertiary
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "To ensure sensor sampling continues uninterrupted when screen is off, locked, or after closing the app, battery optimizations must be disabled.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LocaColors.TextSecondary
+                            )
+
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Battery Optimization",
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = LocaColors.TextPrimary
+                                    )
+                                    Text(
+                                        text = if (isIgnoringBatteryOptimizations) "Exempted (Continuous monitoring allowed)" else "Restricted by OS (Doze may suspend sensors)",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (isIgnoringBatteryOptimizations) LocaColors.SafetyGreenLight else LocaColors.WarningAmber
+                                    )
+                                }
+                                if (!isIgnoringBatteryOptimizations && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            try {
+                                                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                                                    data = Uri.parse("package:${context.packageName}")
+                                                }
+                                                context.startActivity(intent)
+                                            } catch (e: Exception) {
+                                                try {
+                                                    context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                                                } catch (_: Exception) {}
+                                            }
+                                        },
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = LocaColors.PrimaryBlueHover)
+                                    ) {
+                                        Text("Exempt", fontSize = 12.sp)
+                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+                            HorizontalDivider(color = LocaColors.GlassBorder, thickness = 0.5.dp)
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Full-Screen & Lock-Screen Alerts",
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = LocaColors.TextPrimary
+                                    )
+                                    Text(
+                                        text = "Displays high-contrast countdown over the lock screen without unlocking.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = LocaColors.TextSecondary
+                                    )
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        try {
+                                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                                data = Uri.parse("package:${context.packageName}")
+                                            }
+                                            context.startActivity(intent)
+                                        } catch (_: Exception) {}
+                                    },
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = LocaColors.TextSecondary)
+                                ) {
+                                    Text("Settings", fontSize = 12.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 4e. Android Background Limitations & Reality
+                item {
+                    GlassSurface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = GlassCardShape,
+                        backgroundColor = Color(0xD9101622),
+                        borderColor = LocaColors.GlassBorder
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Rounded.Info,
+                                    contentDescription = null,
+                                    tint = LocaColors.PrimaryBlueHover,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "ANDROID SYSTEM LIMITATIONS & RECOVERY",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = LocaColors.TextTertiary
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "• Force-Stop: Android completely halts all processes and services when an app is force-stopped from Settings. No app can run after force-stop until user taps the app icon.\n" +
+                                       "• Screen-Off / Idle: Handled via Foreground Service with partial WakeLock. Service continues sensor sampling.\n" +
+                                       "• Swipe-away from Recents: Service uses START_STICKY to restart automatically.\n" +
+                                       "• Device Reboot: Boot completed receiver auto-restarts monitoring if protection was enabled.\n" +
+                                       "• Aggressive OEM Killers (Xiaomi, Samsung, Huawei): Some manufacturers terminate background apps despite Foreground Services. Exclude LOCA in vendor Auto-start settings.",
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 16.sp),
+                                color = LocaColors.TextSecondary
+                            )
                         }
                     }
                 }

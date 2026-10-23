@@ -89,6 +89,71 @@ class LocaPreferences(context: Context) {
         get() = prefs.getString(KEY_CACHED_CIRCLES, null)
         set(value) = prefs.edit().putString(KEY_CACHED_CIRCLES, value).apply()
 
+    // Accident Detection & Safety Response Preferences
+    var isAccidentProtectionEnabled: Boolean
+        get() = prefs.getBoolean("is_accident_protection_enabled", true)
+        set(value) = prefs.edit().putBoolean("is_accident_protection_enabled", value).apply()
+
+    var emergencyCountdownDurationSec: Int
+        get() = prefs.getInt("emergency_countdown_duration_sec", 15)
+        set(value) = prefs.edit().putInt("emergency_countdown_duration_sec", value.coerceIn(5, 60)).apply()
+
+    var emergencyAlarmSound: String
+        get() = prefs.getString("emergency_alarm_sound", "LOUD_SIREN") ?: "LOUD_SIREN"
+        set(value) = prefs.edit().putString("emergency_alarm_sound", value).apply()
+
+    var emergencyAlarmVolume: Float
+        get() = prefs.getFloat("emergency_alarm_volume", 1.0f)
+        set(value) = prefs.edit().putFloat("emergency_alarm_volume", value.coerceIn(0.1f, 1.0f)).apply()
+
+    var hasBatteryOptimizationPrompted: Boolean
+        get() = prefs.getBoolean("has_battery_optimization_prompted", false)
+        set(value) = prefs.edit().putBoolean("has_battery_optimization_prompted", value).apply()
+
+    data class ActiveCountdownState(
+        val eventId: String,
+        val eventTypeLabel: String,
+        val peakAccel: Float,
+        val deadlineElapsedRealtime: Long,
+        val deadlineWallClockMillis: Long
+    )
+
+    fun saveActiveCountdown(
+        eventId: String,
+        eventTypeLabel: String,
+        peakAccel: Float,
+        deadlineElapsedRealtime: Long,
+        deadlineWallClockMillis: Long
+    ) {
+        prefs.edit()
+            .putString("countdown_active_id", eventId)
+            .putString("countdown_event_label", eventTypeLabel)
+            .putFloat("countdown_peak_accel", peakAccel)
+            .putLong("countdown_deadline_elapsed", deadlineElapsedRealtime)
+            .putLong("countdown_deadline_wall", deadlineWallClockMillis)
+            .apply()
+    }
+
+    fun clearActiveCountdown() {
+        prefs.edit()
+            .remove("countdown_active_id")
+            .remove("countdown_event_label")
+            .remove("countdown_peak_accel")
+            .remove("countdown_deadline_elapsed")
+            .remove("countdown_deadline_wall")
+            .apply()
+    }
+
+    fun getActiveCountdown(): ActiveCountdownState? {
+        val id = prefs.getString("countdown_active_id", null) ?: return null
+        val label = prefs.getString("countdown_event_label", "Suspected Accident") ?: "Suspected Accident"
+        val peak = prefs.getFloat("countdown_peak_accel", 0f)
+        val elapsed = prefs.getLong("countdown_deadline_elapsed", 0L)
+        val wall = prefs.getLong("countdown_deadline_wall", 0L)
+        if (elapsed <= 0L || wall <= 0L) return null
+        return ActiveCountdownState(id, label, peak, elapsed, wall)
+    }
+
     fun clearLocalPreferences() {
         prefs.edit().clear().apply()
     }

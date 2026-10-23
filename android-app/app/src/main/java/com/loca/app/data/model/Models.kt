@@ -207,14 +207,44 @@ data class SafetyScore(
     val emergencyHistory: List<EmergencyEvent> = emptyList()
 )
 
+enum class NotificationCategory(val label: String) {
+    ALL("All"),
+    EMERGENCY("SOS & Emergencies"),
+    IMPACT("Impact Alerts"),
+    MEMBER_ACTIVITY("Member Activity"),
+    LOCATION_TRIP("Location & Trips"),
+    SYSTEM("System & App")
+}
+
+enum class NotificationPriority {
+    CRITICAL,
+    HIGH,
+    NORMAL,
+    LOW
+}
+
 data class NotificationItem(
     val id: String,
     val title: String,
     val description: String,
     val time: String,
-    val type: String, // emergency, accident, place, trip
+    val type: String, // emergency, accident, place, trip, etc.
     val unread: Boolean = false,
-    val targetDestination: String = "home"
+    val targetDestination: String = "home",
+    val category: NotificationCategory = NotificationCategory.ALL,
+    val priority: NotificationPriority = NotificationPriority.NORMAL,
+    val circleId: String? = null,
+    val actorUserId: String? = null,
+    val actorUserName: String? = null,
+    val affectedUserId: String? = null,
+    val affectedUserName: String? = null,
+    val deviceId: String? = null,
+    val deviceName: String? = null,
+    val eventId: String? = null,
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val readAtMillis: Long? = null,
+    val deliveryStatus: String = "DELIVERED",
+    val metadata: Map<String, Any?> = emptyMap()
 )
 
 data class TimelineItem(

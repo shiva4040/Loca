@@ -28,12 +28,62 @@ class RealImpactRepository(
     private val context: Context,
     private val networkService: LocaNetworkService,
     private val coroutineScope: CoroutineScope,
+    override val alertAudioPlayer: com.loca.app.core.audio.AlertAudioPlayer = com.loca.app.core.audio.LocaAlertAudioPlayer(context),
+    override val alertVibrator: com.loca.app.core.audio.AlertVibrator = com.loca.app.core.audio.LocaAlertVibrator(context),
     val sensorEngine: PhoneImpactSensorEngine = PhoneImpactSensorEngine(context, coroutineScope),
     val diagnosticsManager: ImpactDiagnosticsManager = ImpactDiagnosticsManager()
 ) : ImpactRepository {
 
     companion object {
         private const val TAG = "RealImpactRepository"
+        const val STARTUP_GRACE_PERIOD_MILLIS: Long = 2500L
+        const val AUDIO_ALERT_COOLDOWN_MILLIS: Long = 8000L
+
+        fun isQualifyingRealImpact(
+            event: ImpactEvent,
+            appStartTimeMillis: Long = 0L,
+            lastAlertTimestampMillis: Long = 0L,
+            now: Long = System.currentTimeMillis()
+        ): Boolean {
+            // 1. Must be real physical sensor data, never synthetic, simulation, or replay
+            if (event.source != EventSource.REAL_SENSOR) {
+                return false
+            }
+
+            // 2. Exclude normal motion, gentle desk taps (MINOR_IMPACT), braking, and indeterminate noise
+            val qualifyingTypes = setOf(
+                ImpactEventType.POSSIBLE_PHONE_DROP,
+                ImpactEventType.POSSIBLE_FALL,
+                ImpactEventType.STRONG_IMPACT,
+                ImpactEventType.POSSIBLE_SEVERE_IMPACT,
+                ImpactEventType.POSSIBLE_VEHICLE_COLLISION
+            )
+            if (event.eventType !in qualifyingTypes) {
+                return false
+            }
+
+            // 3. Minimum confidence requirement
+            if (event.confidenceScore < 0.70f) {
+                return false
+            }
+
+            // 4. Timestamp freshness: reject stale events (>3.0s old)
+            if (now - event.detectedAtMillis > 3000L) {
+                return false
+            }
+
+            // 5. Startup grace period: ignore events detected during initial app launch / sensor settling (first 2.5s)
+            if (event.detectedAtMillis - appStartTimeMillis < STARTUP_GRACE_PERIOD_MILLIS) {
+                return false
+            }
+
+            // 6. Cooldown deduplication: prevent continuous beeping on repeated impulses/bounces
+            if (now - lastAlertTimestampMillis < AUDIO_ALERT_COOLDOWN_MILLIS) {
+                return false
+            }
+
+            return true
+        }
     }
 
     private val dbHelper = OfflineQueueDbHelper.getInstance(context)
@@ -95,26 +145,73 @@ class RealImpactRepository(
         _recentImpactEvents.value = events
     }
 
+    private val appStartTimeMillis: Long = System.currentTimeMillis()
+    private var lastAudioAlertTimestampMillis: Long = 0L
+    private val audioAlertCooldownMillis: Long = 8000L // 8.0s cooldown between real impact audio alerts
+
+    internal fun isQualifyingRealImpactForAudio(
+        event: ImpactEvent,
+        now: Long = System.currentTimeMillis()
+    ): Boolean {
+        val qualifies = isQualifyingRealImpact(
+            event = event,
+            appStartTimeMillis = appStartTimeMillis,
+            lastAlertTimestampMillis = lastAudioAlertTimestampMillis,
+            now = now
+        )
+        if (!qualifies) {
+            Log.d(TAG, "Audio alert suppressed for event ${event.eventType.name}: source=${event.source}, conf=${event.confidenceScore}")
+        }
+        return qualifies
+    }
+
+
     private fun handleDetectedEvent(event: ImpactEvent) {
         val currentUserId = networkService.currentUserId
         val targetUser = if (currentUserId.isNotBlank()) currentUserId else "local_user"
         val currentCircleId = networkService.currentCircleId
+        val currentUserName = try {
+            com.loca.app.LocaApplication.instance.authRepository.currentUser.value?.name ?: "Circle Member"
+        } catch (_: Exception) { "Circle Member" }
+        val deviceName = "${android.os.Build.MANUFACTURER.replaceFirstChar { if (it.isLowerCase()) it.titlecase(java.util.Locale.getDefault()) else it.toString() }} ${android.os.Build.MODEL}"
+        val deviceId = try {
+            android.provider.Settings.Secure.getString(context.contentResolver, android.provider.Settings.Secure.ANDROID_ID) ?: "device-main"
+        } catch (_: Exception) { "device-main" }
+
+        val enrichedEvent = event.copy(
+            circleId = currentCircleId.takeIf { it.isNotBlank() },
+            detectedByUserId = targetUser,
+            detectedByUserName = currentUserName,
+            detectedByDeviceId = deviceId,
+            detectedByDeviceName = deviceName,
+            affectedUserId = targetUser,
+            affectedUserName = currentUserName
+        )
 
         // 1. Persist locally in SQLite
-        dbHelper.saveImpactEvent(event, targetUser, currentCircleId)
+        dbHelper.saveImpactEvent(enrichedEvent, targetUser, currentCircleId)
         refreshLocalEvents()
 
         com.loca.app.core.diagnostics.ImpactPipelineLogger.log(
             stage = com.loca.app.core.diagnostics.PipelineStage.REPOSITORY,
-            message = "Impact event saved to local database: ${event.eventType.name} (ID: ${event.id.take(8)}...)",
-            peakAccelMag = event.peakAcceleration,
-            eventType = event.eventType.name,
-            confidence = event.confidenceScore,
-            severity = event.severity.name
+            message = "Impact event saved to local database: ${enrichedEvent.eventType.name} (Member: $currentUserName, Device: $deviceName)",
+            peakAccelMag = enrichedEvent.peakAcceleration,
+            eventType = enrichedEvent.eventType.name,
+            confidence = enrichedEvent.confidenceScore,
+            severity = enrichedEvent.severity.name
         )
 
-        // 2. Set active safety check for all classified drop and impact events
-        if (event.eventType != ImpactEventType.NORMAL_MOTION) {
+        // 2. Set active safety check ONLY for validated qualifying dangerous impacts
+        // (Excludes NORMAL_MOTION, MINOR_IMPACT desk placements, and low-severity taps)
+        val requiresSafetyConfirmation = event.eventType in setOf(
+            ImpactEventType.POSSIBLE_PHONE_DROP,
+            ImpactEventType.POSSIBLE_FALL,
+            ImpactEventType.STRONG_IMPACT,
+            ImpactEventType.POSSIBLE_SEVERE_IMPACT,
+            ImpactEventType.POSSIBLE_VEHICLE_COLLISION
+        ) && event.confidenceScore >= 0.70f && event.severity != ImpactSeverity.LOW
+
+        if (requiresSafetyConfirmation) {
             _activeSafetyCheckEvent.value = event
 
             com.loca.app.core.diagnostics.ImpactPipelineLogger.log(
@@ -123,36 +220,31 @@ class RealImpactRepository(
                 eventType = event.eventType.name
             )
 
-            // Trigger physical haptic feedback (vibration pattern)
-            try {
-                val vibrator = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                    (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? android.os.VibratorManager)?.defaultVibrator
-                } else {
-                    @Suppress("DEPRECATION")
-                    context.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
-                }
-                if (vibrator?.hasVibrator() == true) {
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                        vibrator.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 180, 80, 250), -1))
-                    } else {
-                        @Suppress("DEPRECATION")
-                        vibrator.vibrate(300L)
+            // Trigger physical audible alert tone and emergency countdown ONLY for qualifying real-world impacts
+            if (isQualifyingRealImpactForAudio(event)) {
+                lastAudioAlertTimestampMillis = System.currentTimeMillis()
+                val durationSec = try {
+                    com.loca.app.LocaApplication.instance.locaPreferences.emergencyCountdownDurationSec
+                } catch (_: Throwable) { 15 }
+
+                // Initiate Emergency Countdown and Loud Repeating Alarm
+                coroutineScope.launch {
+                    try {
+                        com.loca.app.LocaApplication.instance.emergencyRepository.startAccidentCountdown(event, durationSec)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Failed to start emergency countdown: ${e.message}")
                     }
                 }
-            } catch (e: Exception) {
-                Log.w(TAG, "Haptic vibration failed: ${e.message}")
-            }
 
-            // Trigger system notification
-            try {
-                com.loca.app.core.notification.LocaNotificationHelper.showGeneralAlert(
-                    context = context,
-                    notificationId = 10099,
-                    title = "LOCA Impact Alert: ${event.eventType.label}",
-                    body = "Impact impulse (${event.peakAcceleration.toInt()} m/s²) recorded. Please confirm you are safe."
-                )
-            } catch (e: Exception) {
-                Log.w(TAG, "Notification alert failed: ${e.message}")
+                // Trigger physical haptic feedback ONLY for qualifying emergency impacts
+                try {
+                    alertVibrator.vibrateEmergencyAlarm()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Haptic vibration failed: ${e.message}")
+                }
+
+                sensorEngine.decisionEngine.stateMachine.transitionTo(ImpactMonitoringState.COUNTDOWN_ACTIVE, event.id)
+                _monitoringState.value = ImpactMonitoringState.COUNTDOWN_ACTIVE
             }
         }
 
@@ -197,11 +289,21 @@ class RealImpactRepository(
         val started = sensorEngine.startMonitoring()
         if (started) {
             _isMonitoring.value = true
+            try {
+                com.loca.app.core.sensor.LocaSafetyMonitoringService.start(context)
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not start LocaSafetyMonitoringService: ${e.message}")
+            }
         }
         return started
     }
 
     override fun stopMonitoring() {
+        try {
+            com.loca.app.core.sensor.LocaSafetyMonitoringService.stop(context)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not stop LocaSafetyMonitoringService: ${e.message}")
+        }
         sensorEngine.stopMonitoring()
         _isMonitoring.value = false
     }
@@ -213,10 +315,20 @@ class RealImpactRepository(
 
     override suspend fun respondToEvent(eventId: String, response: UserSafetyResponse) {
         val newEscalation = when (response) {
-            UserSafetyResponse.USER_SAFE, UserSafetyResponse.NO_DAMAGE, UserSafetyResponse.DISMISSED ->
+            UserSafetyResponse.USER_SAFE, UserSafetyResponse.NO_DAMAGE, UserSafetyResponse.DISMISSED -> {
+                // Cancel active emergency countdown & siren immediately
+                try {
+                    com.loca.app.LocaApplication.instance.emergencyRepository.markSafe()
+                    sensorEngine.decisionEngine.stateMachine.transitionTo(ImpactMonitoringState.USER_CONFIRMED_SAFE, eventId)
+                } catch (_: Exception) {}
                 ImpactEscalationStatus.CANCELLED
-            UserSafetyResponse.NEED_HELP ->
+            }
+            UserSafetyResponse.NEED_HELP -> {
+                try {
+                    com.loca.app.LocaApplication.instance.emergencyRepository.triggerSOS("User Response")
+                } catch (_: Exception) {}
                 ImpactEscalationStatus.ALERT_SENT
+            }
             else -> ImpactEscalationStatus.NONE
         }
 
@@ -302,10 +414,25 @@ class RealImpactRepository(
 
     override fun dismissActiveSafetyCheck() {
         _activeSafetyCheckEvent.value = null
+        try {
+            alertVibrator.cancelVibration()
+        } catch (_: Exception) {}
+        coroutineScope.launch {
+            try {
+                com.loca.app.LocaApplication.instance.emergencyRepository.markSafe()
+            } catch (_: Exception) {}
+        }
+    }
+
+    override fun playTestAlertBeep(): com.loca.app.core.audio.AudioPlaybackResult {
+        return alertAudioPlayer.playAlertTone(isTest = true)
     }
 
     override fun clear() {
         stopMonitoring()
+        try {
+            alertVibrator.cancelVibration()
+        } catch (_: Exception) {}
         _recentImpactEvents.value = emptyList()
         _activeSafetyCheckEvent.value = null
     }

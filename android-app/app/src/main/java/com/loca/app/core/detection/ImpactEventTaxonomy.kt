@@ -70,7 +70,14 @@ data class ImpactEvent(
     val locationAccuracyM: Float? = null,
     val locationTimestampMillis: Long? = null,
     val isSynced: Boolean = false,
-    val syncError: String? = null
+    val syncError: String? = null,
+    val circleId: String? = null,
+    val detectedByUserId: String? = null,
+    val detectedByUserName: String? = null,
+    val detectedByDeviceId: String? = null,
+    val detectedByDeviceName: String? = null,
+    val affectedUserId: String? = null,
+    val affectedUserName: String? = null
 )
 
 val ImpactEvent.timestamp: Long get() = detectedAtMillis

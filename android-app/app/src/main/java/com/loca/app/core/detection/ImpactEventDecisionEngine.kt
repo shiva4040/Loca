@@ -28,7 +28,7 @@ class ImpactEventDecisionEngine(
     val stateMachine = ImpactEventStateMachine()
 
     private var lastEmittedEventTimestampMillis: Long = 0L
-    private val eventCooldownMillis: Long = 2000L // 2.0s cooldown between distinct events
+    private val eventCooldownMillis: Long = 3500L // 3.5s cooldown between distinct events
 
     /**
      * Inspects a candidate sample trigger.

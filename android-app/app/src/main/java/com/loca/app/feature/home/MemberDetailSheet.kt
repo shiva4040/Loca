@@ -142,25 +142,25 @@ fun MemberDetailSheet(
                                 member.isEmergency -> "EMERGENCY"
                                 member.online && member.locationState == LocationState.LIVE -> "LIVE"
                                 member.online -> "ONLINE"
-                                member.locationState == LocationState.STALE || member.locationState == LocationState.LAST_KNOWN -> "LAST KNOWN"
+                                member.locationState == LocationState.STALE -> "LAST KNOWN"
                                 else -> "OFFLINE"
                             }
                             val badgeDotColor = when {
                                 member.isEmergency -> LocaColors.EmergencyRed
                                 member.online || member.locationState == LocationState.LIVE -> LocaColors.SafetyGreen
-                                member.locationState == LocationState.STALE || member.locationState == LocationState.LAST_KNOWN -> LocaColors.WarningAmber
+                                member.locationState == LocationState.STALE -> LocaColors.WarningAmber
                                 else -> LocaColors.TextTertiary
                             }
                             val badgeBgColor = when {
                                 member.isEmergency -> Color(0x33EF4444)
                                 member.online || member.locationState == LocationState.LIVE -> Color(0x2610B981)
-                                member.locationState == LocationState.STALE || member.locationState == LocationState.LAST_KNOWN -> Color(0x33F59E0B)
+                                member.locationState == LocationState.STALE -> Color(0x33F59E0B)
                                 else -> Color(0x2664748B)
                             }
                             val badgeTextColor = when {
                                 member.isEmergency -> LocaColors.EmergencyRed
                                 member.online || member.locationState == LocationState.LIVE -> LocaColors.SafetyGreenLight
-                                member.locationState == LocationState.STALE || member.locationState == LocationState.LAST_KNOWN -> LocaColors.WarningAmberLight
+                                member.locationState == LocationState.STALE -> LocaColors.WarningAmberLight
                                 else -> LocaColors.TextSecondary
                             }
 
@@ -243,7 +243,7 @@ fun MemberDetailSheet(
                         IconButton(
                             onClick = {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                val statusSuffix = if (member.locationState == LocationState.LAST_KNOWN) " [LAST KNOWN]" else ""
+                                val statusSuffix = if (member.locationState == LocationState.STALE) " [LAST KNOWN]" else ""
                                 val clipText = "${member.name}: ${member.latitude}, ${member.longitude}$statusSuffix (${member.lastUpdatedText})"
                                 val clip = ClipData.newPlainText("Coordinates", clipText)
                                 clipboard.setPrimaryClip(clip)
@@ -291,12 +291,22 @@ fun MemberDetailSheet(
                             )
                         }
                         Spacer(modifier = Modifier.height(4.dp))
-                        val speedText = if (member.hasValidLocation) "${member.speedKmh} km/h" else "Unavailable"
+                        val speedText = when {
+                            !member.hasValidLocation -> "Unavailable"
+                            member.locationState == LocationState.OFFLINE -> "Offline"
+                            member.locationState == LocationState.STALE || member.locationState == LocationState.LAST_KNOWN -> "Stale"
+                            member.speedKmh > 0 -> "${member.speedKmh} km/h"
+                            else -> "0 km/h"
+                        }
                         Text(
                             text = speedText,
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = if (member.speedKmh > 80) LocaColors.WarningAmberLight else LocaColors.PrimaryBlueHover
+                                color = when {
+                                    member.locationState != LocationState.LIVE -> LocaColors.TextTertiary
+                                    member.speedKmh > 80 -> LocaColors.WarningAmberLight
+                                    else -> LocaColors.PrimaryBlueHover
+                                }
                             )
                         )
                     }

@@ -166,28 +166,28 @@ private fun MemberRowItem(
         member.isEmergency -> "EMERGENCY"
         member.online && member.locationState == LocationState.LIVE -> "LIVE"
         member.online -> "ONLINE"
-        member.locationState == LocationState.STALE || member.locationState == LocationState.LAST_KNOWN -> "LAST KNOWN"
+        member.locationState == LocationState.STALE -> "LAST KNOWN"
         else -> "OFFLINE"
     }
 
     val badgeDotColor = when {
         member.isEmergency -> LocaColors.EmergencyRed
         member.online || member.locationState == LocationState.LIVE -> LocaColors.SafetyGreen
-        member.locationState == LocationState.STALE || member.locationState == LocationState.LAST_KNOWN -> LocaColors.WarningAmber
+        member.locationState == LocationState.STALE -> LocaColors.WarningAmber
         else -> LocaColors.TextTertiary
     }
 
     val badgeBgColor = when {
         member.isEmergency -> Color(0x33EF4444)
         member.online || member.locationState == LocationState.LIVE -> Color(0x2610B981)
-        member.locationState == LocationState.STALE || member.locationState == LocationState.LAST_KNOWN -> Color(0x33F59E0B)
+        member.locationState == LocationState.STALE -> Color(0x33F59E0B)
         else -> Color(0x2664748B)
     }
 
     val badgeTextColor = when {
         member.isEmergency -> LocaColors.EmergencyRed
         member.online || member.locationState == LocationState.LIVE -> LocaColors.SafetyGreenLight
-        member.locationState == LocationState.STALE || member.locationState == LocationState.LAST_KNOWN -> LocaColors.WarningAmberLight
+        member.locationState == LocationState.STALE -> LocaColors.WarningAmberLight
         else -> LocaColors.TextSecondary
     }
 
