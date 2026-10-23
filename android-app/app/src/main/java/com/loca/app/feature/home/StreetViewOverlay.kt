@@ -2,8 +2,10 @@ package com.loca.app.feature.home
 
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
-import android.os.Bundle
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
@@ -30,45 +32,93 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import com.google.android.gms.maps.StreetViewPanorama
 import com.google.android.gms.maps.StreetViewPanoramaView
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.StreetViewSource
 import com.loca.app.core.design.*
 import kotlinx.coroutines.delay
 
 enum class StreetViewStatus {
     LOADING,
     LOADED,
-    UNAVAILABLE
+    UNAVAILABLE,
+    TIMEOUT,
+    OFFLINE,
+    INVALID_COORDINATES
 }
+
+private const val TAG = "LocaStreetView"
 
 @Composable
 fun StreetViewOverlay(
     targetLocation: LatLng,
     onClose: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    title: String? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    var searchRadius by remember { mutableIntStateOf(150) }
+    var retryCount by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf(StreetViewStatus.LOADING) }
     var panoLocationName by remember { mutableStateOf<String?>(null) }
     var streetViewPanoramaView by remember { mutableStateOf<StreetViewPanoramaView?>(null) }
+    var streetViewPanoramaInstance by remember { mutableStateOf<StreetViewPanorama?>(null) }
 
-    // Intercept back button to close Street View
+    // Intercept back button to return to map
     BackHandler(enabled = true) {
         onClose()
     }
 
-    // Safety timeout: if imagery doesn't load within 7 seconds, show unavailable state
-    LaunchedEffect(targetLocation) {
+    // Validate coordinates
+    val isValidLocation = remember(targetLocation) {
+        !(targetLocation.latitude == 0.0 && targetLocation.longitude == 0.0) &&
+                targetLocation.latitude in -90.0..90.0 &&
+                targetLocation.longitude in -180.0..180.0
+    }
+
+    // Connectivity probe helper
+    fun isConnected(): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return true
+        val network = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(network) ?: return false
+        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    // Coordinate & radius search trigger with adaptive timeout
+    LaunchedEffect(targetLocation, searchRadius, retryCount) {
+        if (!isValidLocation) {
+            status = StreetViewStatus.INVALID_COORDINATES
+            return@LaunchedEffect
+        }
+
+        if (!isConnected()) {
+            status = StreetViewStatus.OFFLINE
+            return@LaunchedEffect
+        }
+
         status = StreetViewStatus.LOADING
-        delay(7000)
+        Log.d(TAG, "Requesting Street View for ${targetLocation.latitude}, ${targetLocation.longitude} with radius=${searchRadius}m")
+
+        streetViewPanoramaInstance?.let { panorama ->
+            try {
+                panorama.setPosition(targetLocation, searchRadius, StreetViewSource.DEFAULT)
+            } catch (e: Exception) {
+                Log.e(TAG, "Error setting panorama position: ${e.message}")
+            }
+        }
+
+        // Adaptive timeout: 15 seconds to allow cellular photosphere download
+        delay(15000)
         if (status == StreetViewStatus.LOADING) {
-            status = StreetViewStatus.UNAVAILABLE
+            Log.w(TAG, "Street View request timed out after 15s")
+            status = StreetViewStatus.TIMEOUT
         }
     }
 
-    // Forward lifecycle events to StreetViewPanoramaView
+    // Forward Android lifecycle events to StreetViewPanoramaView cleanly
     DisposableEffect(lifecycleOwner, streetViewPanoramaView) {
         val view = streetViewPanoramaView
         if (view == null) {
@@ -85,16 +135,19 @@ fun StreetViewOverlay(
                 }
             }
             lifecycleOwner.lifecycle.addObserver(observer)
-            // If already resumed, ensure view is started & resumed
             if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
                 view.onStart()
                 view.onResume()
             }
             onDispose {
                 lifecycleOwner.lifecycle.removeObserver(observer)
-                view.onPause()
-                view.onStop()
-                view.onDestroy()
+                try {
+                    view.onPause()
+                    view.onStop()
+                    view.onDestroy()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Error disposing panorama view: ${e.message}")
+                }
             }
         }
     }
@@ -105,40 +158,52 @@ fun StreetViewOverlay(
             .background(Color.Black)
     ) {
         // Native Google Maps Street View View
-        AndroidView(
-            factory = { ctx ->
-                StreetViewPanoramaView(ctx).apply {
-                    onCreate(Bundle())
-                    onStart()
-                    onResume()
-                    getStreetViewPanoramaAsync { panorama ->
-                        panorama.isUserNavigationEnabled = true
-                        panorama.isZoomGesturesEnabled = true
-                        panorama.isPanningGesturesEnabled = true
-                        panorama.isStreetNamesEnabled = true
+        if (isValidLocation) {
+            AndroidView(
+                factory = { ctx ->
+                    StreetViewPanoramaView(ctx).apply {
+                        onCreate(null)
+                        onStart()
+                        onResume()
+                        getStreetViewPanoramaAsync { panorama ->
+                            streetViewPanoramaInstance = panorama
+                            panorama.isUserNavigationEnabled = true
+                            panorama.isZoomGesturesEnabled = true
+                            panorama.isPanningGesturesEnabled = true
+                            panorama.isStreetNamesEnabled = true
 
-                        panorama.setOnStreetViewPanoramaChangeListener { location ->
-                            if (location != null) {
-                                status = StreetViewStatus.LOADED
-                                panoLocationName = "Lat: %.4f, Lng: %.4f".format(
-                                    location.position.latitude,
-                                    location.position.longitude
-                                )
-                            } else {
-                                status = StreetViewStatus.UNAVAILABLE
+                            panorama.setOnStreetViewPanoramaChangeListener { location ->
+                                if (location != null) {
+                                    status = StreetViewStatus.LOADED
+                                    panoLocationName = "Lat: %.5f, Lng: %.5f".format(
+                                        location.position.latitude,
+                                        location.position.longitude
+                                    )
+                                    Log.d(TAG, "Panorama loaded successfully at ${location.position}")
+                                } else {
+                                    status = StreetViewStatus.UNAVAILABLE
+                                    Log.d(TAG, "No panorama imagery available within ${searchRadius}m")
+                                }
                             }
+
+                            // Trigger position search on initial creation
+                            panorama.setPosition(targetLocation, searchRadius, StreetViewSource.DEFAULT)
                         }
-
-                        // Search within 100 meters radius for nearest Street View panorama
-                        panorama.setPosition(targetLocation, 100)
+                        streetViewPanoramaView = this
                     }
-                    streetViewPanoramaView = this
-                }
-            },
-            modifier = Modifier.fillMaxSize()
-        )
+                },
+                update = { view ->
+                    streetViewPanoramaInstance?.let { panorama ->
+                        if (status == StreetViewStatus.LOADING) {
+                            panorama.setPosition(targetLocation, searchRadius, StreetViewSource.DEFAULT)
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
 
-        // Top Glass Navigation Bar
+        // Top Navigation Bar with Location Details
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -156,11 +221,11 @@ fun StreetViewOverlay(
                 onClick = onClose
             )
 
-            // Street View Location Banner
+            // Street View Header Banner
             GlassSurface(
                 modifier = Modifier
-                    .clip(PillShape)
-                    .padding(horizontal = 4.dp),
+                    .weight(1f)
+                    .padding(horizontal = 8.dp),
                 shape = PillShape,
                 backgroundColor = LocaColors.GlassSurfaceDark,
                 borderColor = LocaColors.GlassBorderLight,
@@ -175,16 +240,17 @@ fun StreetViewOverlay(
                         imageVector = Icons.Rounded.Streetview,
                         contentDescription = "Street View",
                         tint = LocaColors.PrimaryBlue,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "STREET VIEW",
+                            text = if (!title.isNullOrBlank()) "STREET VIEW · ${title.uppercase()}" else "STREET VIEW",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.sp
                             ),
-                            color = LocaColors.TextTertiary
+                            color = LocaColors.TextTertiary,
+                            maxLines = 1
                         )
                         Text(
                             text = panoLocationName ?: "Lat: %.4f, Lng: %.4f".format(
@@ -194,7 +260,8 @@ fun StreetViewOverlay(
                             style = MaterialTheme.typography.bodySmall.copy(
                                 fontWeight = FontWeight.SemiBold
                             ),
-                            color = Color.White
+                            color = Color.White,
+                            maxLines = 1
                         )
                     }
                 }
@@ -203,7 +270,7 @@ fun StreetViewOverlay(
             // Close (X) button
             GlassIconButton(
                 icon = Icons.Rounded.Close,
-                contentDescription = "Close",
+                contentDescription = "Close Street View",
                 size = 42.dp,
                 iconSize = 20.dp,
                 onClick = onClose
@@ -233,7 +300,7 @@ fun StreetViewOverlay(
                         color = LocaColors.PrimaryBlue
                     )
                     Text(
-                        text = "Loading Street View imagery...",
+                        text = if (!title.isNullOrBlank()) "Loading Street View for $title..." else "Loading Street View imagery...",
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontWeight = FontWeight.Medium
                         ),
@@ -243,17 +310,17 @@ fun StreetViewOverlay(
             }
         }
 
-        // Street View Unavailable State
+        // Street View Unavailable State Card
         if (status == StreetViewStatus.UNAVAILABLE) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xCC0B111E)),
+                    .background(Color(0xD90B111E)),
                 contentAlignment = Alignment.Center
             ) {
                 GlassSurface(
                     modifier = Modifier
-                        .fillMaxWidth(0.88f)
+                        .fillMaxWidth(0.90f)
                         .padding(20.dp),
                     shape = RoundedCornerShape(22.dp),
                     backgroundColor = LocaColors.GlassSurfaceDark,
@@ -269,20 +336,20 @@ fun StreetViewOverlay(
                             modifier = Modifier
                                 .size(56.dp)
                                 .clip(CircleShape)
-                                .background(Color(0x26EF4444))
-                                .border(1.dp, Color(0x40EF4444), CircleShape),
+                                .background(Color(0x26F59E0B))
+                                .border(1.dp, Color(0x40F59E0B), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Streetview,
                                 contentDescription = null,
-                                tint = LocaColors.EmergencyRed,
+                                tint = LocaColors.WarningAmber,
                                 modifier = Modifier.size(28.dp)
                             )
                         }
 
                         Text(
-                            text = "Street View Unavailable Here",
+                            text = "Street View Imagery Unavailable",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 17.sp
@@ -292,7 +359,7 @@ fun StreetViewOverlay(
                         )
 
                         Text(
-                            text = "Google Street View panoramic coverage is not available at this exact location (Lat: %.4f, Lng: %.4f).".format(
+                            text = "Google Street View panoramic coverage is not available within ${searchRadius}m of this location (Lat: %.4f, Lng: %.4f).".format(
                                 targetLocation.latitude,
                                 targetLocation.longitude
                             ),
@@ -308,8 +375,31 @@ fun StreetViewOverlay(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
+                            // Expand search radius button if under 1000m
+                            if (searchRadius < 500) {
+                                GlassPrimaryButton(
+                                    text = "Try Nearby Road (500m radius)",
+                                    leadingIcon = Icons.Rounded.Explore,
+                                    onClick = {
+                                        searchRadius = 500
+                                        retryCount++
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            } else if (searchRadius < 1000) {
+                                GlassPrimaryButton(
+                                    text = "Expand Search (1000m radius)",
+                                    leadingIcon = Icons.Rounded.Explore,
+                                    onClick = {
+                                        searchRadius = 1000
+                                        retryCount++
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+
                             GlassButton(
-                                text = "Return to Map",
+                                text = "Return to Live Map",
                                 leadingIcon = Icons.AutoMirrored.Rounded.ArrowBack,
                                 onClick = onClose,
                                 modifier = Modifier.fillMaxWidth()
@@ -332,6 +422,191 @@ fun StreetViewOverlay(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
+                                        text = "Open in Google Maps App",
+                                        color = LocaColors.PrimaryBlue,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Offline / Network Error State
+        if (status == StreetViewStatus.OFFLINE) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xD90B111E)),
+                contentAlignment = Alignment.Center
+            ) {
+                GlassSurface(
+                    modifier = Modifier
+                        .fillMaxWidth(0.90f)
+                        .padding(20.dp),
+                    shape = RoundedCornerShape(22.dp),
+                    backgroundColor = LocaColors.GlassSurfaceDark,
+                    borderColor = LocaColors.GlassBorderLight,
+                    elevation = 12.dp
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(Color(0x26EF4444))
+                                .border(1.dp, Color(0x40EF4444), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.WifiOff,
+                                contentDescription = null,
+                                tint = LocaColors.EmergencyRed,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+
+                        Text(
+                            text = "Network Unavailable",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp
+                            ),
+                            color = Color.White,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Text(
+                            text = "Google Street View requires an active internet connection to download photosphere imagery. Please check your Wi-Fi or cellular network.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocaColors.TextSecondary,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            GlassPrimaryButton(
+                                text = "Retry Connection",
+                                leadingIcon = Icons.Rounded.Refresh,
+                                onClick = { retryCount++ },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            GlassButton(
+                                text = "Return to Map",
+                                leadingIcon = Icons.AutoMirrored.Rounded.ArrowBack,
+                                onClick = onClose,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Timeout State
+        if (status == StreetViewStatus.TIMEOUT) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xD90B111E)),
+                contentAlignment = Alignment.Center
+            ) {
+                GlassSurface(
+                    modifier = Modifier
+                        .fillMaxWidth(0.90f)
+                        .padding(20.dp),
+                    shape = RoundedCornerShape(22.dp),
+                    backgroundColor = LocaColors.GlassSurfaceDark,
+                    borderColor = LocaColors.GlassBorderLight,
+                    elevation = 12.dp
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(Color(0x26F59E0B))
+                                .border(1.dp, Color(0x40F59E0B), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Schedule,
+                                contentDescription = null,
+                                tint = LocaColors.WarningAmber,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+
+                        Text(
+                            text = "Street View Loading Timed Out",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp
+                            ),
+                            color = Color.White,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Text(
+                            text = "Street View imagery took longer than expected to download from Google servers. You can retry or open the location in Google Maps.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocaColors.TextSecondary,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            GlassPrimaryButton(
+                                text = "Retry Loading",
+                                leadingIcon = Icons.Rounded.Refresh,
+                                onClick = { retryCount++ },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            GlassButton(
+                                text = "Return to Map",
+                                leadingIcon = Icons.AutoMirrored.Rounded.ArrowBack,
+                                onClick = onClose,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            TextButton(
+                                onClick = { openExternalStreetView(context, targetLocation) }
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                                        contentDescription = null,
+                                        tint = LocaColors.PrimaryBlue,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
                                         text = "Open in Google Maps",
                                         color = LocaColors.PrimaryBlue,
                                         style = MaterialTheme.typography.bodyMedium.copy(
@@ -341,6 +616,77 @@ fun StreetViewOverlay(
                                 }
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        // Invalid Coordinates State
+        if (status == StreetViewStatus.INVALID_COORDINATES) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xD90B111E)),
+                contentAlignment = Alignment.Center
+            ) {
+                GlassSurface(
+                    modifier = Modifier
+                        .fillMaxWidth(0.90f)
+                        .padding(20.dp),
+                    shape = RoundedCornerShape(22.dp),
+                    backgroundColor = LocaColors.GlassSurfaceDark,
+                    borderColor = LocaColors.GlassBorderLight,
+                    elevation = 12.dp
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(Color(0x26EF4444))
+                                .border(1.dp, Color(0x40EF4444), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LocationOff,
+                                contentDescription = null,
+                                tint = LocaColors.EmergencyRed,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+
+                        Text(
+                            text = "Invalid GPS Location",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp
+                            ),
+                            color = Color.White,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Text(
+                            text = "The location coordinates are invalid or not currently reporting GPS (Lat: %.4f, Lng: %.4f). Please select a member with an active location fix.".format(
+                                targetLocation.latitude,
+                                targetLocation.longitude
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = LocaColors.TextSecondary,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        GlassButton(
+                            text = "Return to Map",
+                            leadingIcon = Icons.AutoMirrored.Rounded.ArrowBack,
+                            onClick = onClose,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                 }
             }

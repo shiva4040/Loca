@@ -1075,6 +1075,9 @@ fun HomeScreen(
                 onOpenPlaces = {
                     viewModel.setMemberDetailOpen(false)
                     onNavigateToPlaces()
+                },
+                onOpenStreetView = {
+                    viewModel.openStreetViewForMember(member)
                 }
             )
         }
@@ -1111,10 +1114,20 @@ fun HomeScreen(
 
         // 10. NATIVE STREET VIEW OVERLAY
         if (uiState.isStreetViewOpen) {
-            val streetViewTarget = uiState.realUserLocation
+            val streetViewTarget = uiState.streetViewTargetLocation
+                ?: uiState.selectedMember?.let { m ->
+                    if (m.hasValidLocation) LatLng(m.latitude!!, m.longitude!!) else null
+                }
+                ?: uiState.realUserLocation
                 ?: cameraPositionState.position.target
+
+            val targetTitle = uiState.streetViewTargetTitle
+                ?: uiState.selectedMember?.name
+                ?: if (uiState.realUserLocation != null && streetViewTarget == uiState.realUserLocation) "My Location" else null
+
             StreetViewOverlay(
                 targetLocation = streetViewTarget,
+                title = targetTitle,
                 onClose = { viewModel.closeStreetView() }
             )
         }

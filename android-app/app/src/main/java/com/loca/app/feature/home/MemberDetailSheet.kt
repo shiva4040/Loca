@@ -46,7 +46,8 @@ fun MemberDetailSheet(
     onRefreshLocation: () -> Unit = {},
     onFitAllMembers: () -> Unit = {},
     onOpenSafety: () -> Unit = {},
-    onOpenPlaces: () -> Unit = {}
+    onOpenPlaces: () -> Unit = {},
+    onOpenStreetView: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var showProfileDialog by remember { mutableStateOf(false) }
@@ -240,23 +241,36 @@ fun MemberDetailSheet(
                     }
 
                     if (member.hasValidLocation) {
-                        IconButton(
-                            onClick = {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                val statusSuffix = if (member.locationState == LocationState.STALE) " [LAST KNOWN]" else ""
-                                val clipText = "${member.name}: ${member.latitude}, ${member.longitude}$statusSuffix (${member.lastUpdatedText})"
-                                val clip = ClipData.newPlainText("Coordinates", clipText)
-                                clipboard.setPrimaryClip(clip)
-                                Toast.makeText(context, "Copied coordinates: $clipText", Toast.LENGTH_SHORT).show()
-                            },
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.ContentCopy,
-                                contentDescription = "Copy Coordinates",
-                                tint = LocaColors.PrimaryBlueHover,
-                                modifier = Modifier.size(16.dp)
-                            )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = onOpenStreetView,
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Streetview,
+                                    contentDescription = "Open Street View",
+                                    tint = LocaColors.PrimaryBlueHover,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    val statusSuffix = if (member.locationState == LocationState.STALE) " [LAST KNOWN]" else ""
+                                    val clipText = "${member.name}: ${member.latitude}, ${member.longitude}$statusSuffix (${member.lastUpdatedText})"
+                                    val clip = ClipData.newPlainText("Coordinates", clipText)
+                                    clipboard.setPrimaryClip(clip)
+                                    Toast.makeText(context, "Copied coordinates: $clipText", Toast.LENGTH_SHORT).show()
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.ContentCopy,
+                                    contentDescription = "Copy Coordinates",
+                                    tint = LocaColors.PrimaryBlueHover,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -457,12 +471,24 @@ fun MemberDetailSheet(
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            GlassButton(
-                onClick = onOpenDriving,
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                leadingIcon = Icons.Rounded.DirectionsCar,
-                text = "Driving Dashboard"
-            )
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                GlassButton(
+                    onClick = onOpenStreetView,
+                    modifier = Modifier.weight(1f),
+                    leadingIcon = Icons.Rounded.Streetview,
+                    text = "Street View"
+                )
+
+                GlassButton(
+                    onClick = onOpenDriving,
+                    modifier = Modifier.weight(1f),
+                    leadingIcon = Icons.Rounded.DirectionsCar,
+                    text = "Driving"
+                )
+            }
 
             Spacer(modifier = Modifier.height(18.dp))
 
