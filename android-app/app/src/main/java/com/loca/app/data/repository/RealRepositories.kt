@@ -1853,6 +1853,17 @@ class RealEmergencyRepository(
             Log.w(TAG, "Failed to persist active countdown: ${e.message}")
         }
 
+        val notifMemberName = event?.affectedUserName ?: event?.detectedByUserName
+        val notifDeviceName = event?.detectedByDeviceName
+        val notifSeverityLabel = event?.severity?.label ?: "High"
+        val notifTimeFormatted = event?.detectedAtMillis?.let {
+            java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault()).format(java.util.Date(it))
+        }
+        val notifLocationText = if (event?.latitude != null && event.longitude != null) {
+            String.format(java.util.Locale.US, "%.5f, %.5f", event.latitude, event.longitude)
+        } else null
+        val notifLocationAccuracy = event?.locationAccuracyM
+
         // 5. Post high-priority emergency notification with working I'M SAFE and SEND SOS NOW actions
         try {
             com.loca.app.core.notification.LocaNotificationHelper.showEmergencyCountdownNotification(
@@ -1860,7 +1871,13 @@ class RealEmergencyRepository(
                 eventId = assignedId,
                 countdownRemainingSec = totalSec,
                 eventTypeLabel = eventLabel,
-                peakAccelMs2 = peakAccel
+                peakAccelMs2 = peakAccel,
+                memberName = notifMemberName,
+                deviceName = notifDeviceName,
+                severityLabel = notifSeverityLabel,
+                eventTimeFormatted = notifTimeFormatted,
+                locationText = notifLocationText,
+                locationAccuracyM = notifLocationAccuracy
             )
         } catch (e: Exception) {
             Log.w(TAG, "Failed to display emergency countdown notification: ${e.message}")
@@ -1894,7 +1911,13 @@ class RealEmergencyRepository(
                         eventId = assignedId,
                         countdownRemainingSec = remaining,
                         eventTypeLabel = eventLabel,
-                        peakAccelMs2 = peakAccel
+                        peakAccelMs2 = peakAccel,
+                        memberName = notifMemberName,
+                        deviceName = notifDeviceName,
+                        severityLabel = notifSeverityLabel,
+                        eventTimeFormatted = notifTimeFormatted,
+                        locationText = notifLocationText,
+                        locationAccuracyM = notifLocationAccuracy
                     )
                 } catch (_: Exception) {}
 

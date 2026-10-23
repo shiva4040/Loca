@@ -161,7 +161,13 @@ object LocaNotificationHelper {
         eventId: String,
         countdownRemainingSec: Int,
         eventTypeLabel: String = "Possible Accident",
-        peakAccelMs2: Float = 0f
+        peakAccelMs2: Float = 0f,
+        memberName: String? = null,
+        deviceName: String? = null,
+        severityLabel: String? = null,
+        eventTimeFormatted: String? = null,
+        locationText: String? = null,
+        locationAccuracyM: Float? = null
     ) {
         if (!hasNotificationPermission(context)) return
 
@@ -172,6 +178,9 @@ object LocaNotificationHelper {
             putExtra("EXTRA_COUNTDOWN_SEC", countdownRemainingSec)
             putExtra("EXTRA_EVENT_LABEL", eventTypeLabel)
             putExtra("EXTRA_PEAK_ACCEL", peakAccelMs2)
+            putExtra("EXTRA_MEMBER_NAME", memberName)
+            putExtra("EXTRA_DEVICE_NAME", deviceName)
+            putExtra("EXTRA_SEVERITY", severityLabel)
         }
         val fullScreenPending = PendingIntent.getActivity(
             context,
@@ -204,14 +213,35 @@ object LocaNotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val title = "⚠️ POSSIBLE ACCIDENT DETECTED ($countdownRemainingSec s)"
-        val body = "Impact of ${peakAccelMs2.toInt()} m/s² detected. Alerting Circle in $countdownRemainingSec seconds. Tap if you need help or confirm you are safe."
+        val title = "HIGH IMPACT DETECTED — Are you safe? ($countdownRemainingSec s)"
+        val memberDisplay = memberName?.takeIf { it.isNotBlank() } ?: "Circle Member"
+        val deviceDisplay = deviceName?.takeIf { it.isNotBlank() } ?: "Registered Device"
+        val severityDisplay = severityLabel?.takeIf { it.isNotBlank() } ?: "High"
+        val timeDisplay = eventTimeFormatted?.takeIf { it.isNotBlank() } ?: "Just now"
+        val locDisplay = when {
+            locationText != null && locationAccuracyM != null -> "$locationText (±${locationAccuracyM.toInt()}m)"
+            locationText != null -> locationText
+            else -> "Not available"
+        }
+
+        val bodyShort = "Possible accident detected ($severityDisplay severity). Alerting Circle in $countdownRemainingSec seconds. Tap to respond."
+        val bodyLong = buildString {
+            appendLine("Possible accident detected.")
+            appendLine("Member: $memberDisplay")
+            appendLine("Device: $deviceDisplay")
+            appendLine("Event: $eventTypeLabel")
+            appendLine("Severity: $severityDisplay")
+            appendLine("Detected: $timeDisplay")
+            appendLine("Location: $locDisplay")
+            appendLine("Countdown: Alerting Circle in $countdownRemainingSec seconds.")
+            append("Action: Open LOCA to respond, or tap I'M SAFE / SEND SOS NOW.")
+        }
 
         val builder = NotificationCompat.Builder(context, CHANNEL_EMERGENCY)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
             .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentText(bodyShort)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(bodyLong))
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

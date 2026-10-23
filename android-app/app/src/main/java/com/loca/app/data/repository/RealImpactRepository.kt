@@ -50,15 +50,20 @@ class RealImpactRepository(
                 return false
             }
 
-            // 2. Exclude normal motion, gentle desk taps (MINOR_IMPACT), braking, and indeterminate noise
-            val qualifyingTypes = setOf(
-                ImpactEventType.POSSIBLE_PHONE_DROP,
-                ImpactEventType.POSSIBLE_FALL,
-                ImpactEventType.STRONG_IMPACT,
-                ImpactEventType.POSSIBLE_SEVERE_IMPACT,
-                ImpactEventType.POSSIBLE_VEHICLE_COLLISION
+            // 2. Exclude normal motion, gentle desk taps (MINOR_IMPACT), moderate bumps (MODERATE_IMPACT), braking, and noise
+            val excludedTypes = setOf(
+                ImpactEventType.NORMAL_MOTION,
+                ImpactEventType.MINOR_IMPACT,
+                ImpactEventType.MODERATE_IMPACT,
+                ImpactEventType.HARD_BRAKING,
+                ImpactEventType.INDETERMINATE
             )
-            if (event.eventType !in qualifyingTypes) {
+            if (event.eventType in excludedTypes) {
+                return false
+            }
+
+            // 3. Severity-based alert gating: Only HIGH or CRITICAL severity qualify for emergency alert/countdown
+            if (!event.severity.isEmergencyWarranted) {
                 return false
             }
 
@@ -201,27 +206,30 @@ class RealImpactRepository(
             severity = enrichedEvent.severity.name
         )
 
-        // 2. Set active safety check ONLY for validated qualifying dangerous impacts
-        // (Excludes NORMAL_MOTION, MINOR_IMPACT desk placements, and low-severity taps)
-        val requiresSafetyConfirmation = event.eventType in setOf(
-            ImpactEventType.POSSIBLE_PHONE_DROP,
-            ImpactEventType.POSSIBLE_FALL,
-            ImpactEventType.STRONG_IMPACT,
-            ImpactEventType.POSSIBLE_SEVERE_IMPACT,
-            ImpactEventType.POSSIBLE_VEHICLE_COLLISION
-        ) && event.confidenceScore >= 0.70f && event.severity != ImpactSeverity.LOW
+        // 2. Set active safety check ONLY for validated qualifying dangerous impacts (HIGH_IMPACT or SEVERE_IMPACT / HIGH or CRITICAL severity)
+        // NORMAL_MOTION, MINOR_IMPACT, and MODERATE_IMPACT are saved for review/diagnostics, but NEVER trigger emergency warnings, sirens, countdowns, or SOS
+        val requiresSafetyConfirmation = enrichedEvent.severity.isEmergencyWarranted &&
+            enrichedEvent.confidenceScore >= 0.70f &&
+            enrichedEvent.eventType !in setOf(
+                ImpactEventType.NORMAL_MOTION,
+                ImpactEventType.MINOR_IMPACT,
+                ImpactEventType.MODERATE_IMPACT,
+                ImpactEventType.HARD_BRAKING,
+                ImpactEventType.INDETERMINATE
+            )
 
         if (requiresSafetyConfirmation) {
-            _activeSafetyCheckEvent.value = event
+            _activeSafetyCheckEvent.value = enrichedEvent
 
             com.loca.app.core.diagnostics.ImpactPipelineLogger.log(
                 stage = com.loca.app.core.diagnostics.PipelineStage.VIEWMODEL_UI,
-                message = "Active safety confirmation check triggered for ${event.eventType.name}",
-                eventType = event.eventType.name
+                message = "Active safety confirmation check triggered for ${enrichedEvent.eventType.name} (${enrichedEvent.severity.name})",
+                eventType = enrichedEvent.eventType.name,
+                severity = enrichedEvent.severity.name
             )
 
-            // Trigger physical audible alert tone and emergency countdown ONLY for qualifying real-world impacts
-            if (isQualifyingRealImpactForAudio(event)) {
+            // Trigger physical audible alert tone, notification, and emergency countdown ONLY for qualifying real-world impacts
+            if (isQualifyingRealImpactForAudio(enrichedEvent)) {
                 lastAudioAlertTimestampMillis = System.currentTimeMillis()
                 val durationSec = try {
                     com.loca.app.LocaApplication.instance.locaPreferences.emergencyCountdownDurationSec
@@ -230,7 +238,7 @@ class RealImpactRepository(
                 // Initiate Emergency Countdown and Loud Repeating Alarm
                 coroutineScope.launch {
                     try {
-                        com.loca.app.LocaApplication.instance.emergencyRepository.startAccidentCountdown(event, durationSec)
+                        com.loca.app.LocaApplication.instance.emergencyRepository.startAccidentCountdown(enrichedEvent, durationSec)
                     } catch (e: Exception) {
                         Log.e(TAG, "Failed to start emergency countdown: ${e.message}")
                     }
@@ -243,7 +251,7 @@ class RealImpactRepository(
                     Log.w(TAG, "Haptic vibration failed: ${e.message}")
                 }
 
-                sensorEngine.decisionEngine.stateMachine.transitionTo(ImpactMonitoringState.COUNTDOWN_ACTIVE, event.id)
+                sensorEngine.decisionEngine.stateMachine.transitionTo(ImpactMonitoringState.COUNTDOWN_ACTIVE, enrichedEvent.id)
                 _monitoringState.value = ImpactMonitoringState.COUNTDOWN_ACTIVE
             }
         }

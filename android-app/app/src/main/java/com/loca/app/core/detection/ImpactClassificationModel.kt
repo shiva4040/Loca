@@ -124,6 +124,21 @@ class RuleBasedImpactClassifier : ImpactClassifier {
             )
         }
 
+        // 5b. Single Noisy Sensor Sample Spike Guard (Single isolated glitch without sustained mechanical impulse)
+        // Physical collisions transfer momentum over a finite window (>25ms or RMS energy >= 14 m/s²).
+        // A single spike sample surrounded by stillness is rejected as sensor noise / quantization artifact.
+        val isSingleSampleSpike = features.impulseDurationMs <= 25.0f && features.energyRms < 14.0f &&
+            !freeFall.hasFreeFallEvidence && !context.isVehicleContextConfirmed
+        if (isSingleSampleSpike && peakMag >= 40.0f) {
+            return ClassificationResult(
+                eventType = ImpactEventType.INDETERMINATE,
+                severity = ImpactSeverity.LOW,
+                rawConfidence = 0.20f,
+                primaryReason = "Isolated noisy sensor spike (${peakMag.toInt()} m/s², duration <= 25ms) rejected without physical impulse duration.",
+                alternativeHypotheses = listOf("Sensor driver glitch", "Electrical / quantization noise artifact")
+            )
+        }
+
         // 6. Possible severe impact (Extreme kinetic shock without vehicle confirmation)
         if (peakMag >= 50.0f) {
             return ClassificationResult(

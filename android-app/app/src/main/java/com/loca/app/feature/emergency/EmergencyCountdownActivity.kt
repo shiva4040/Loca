@@ -265,9 +265,14 @@ fun EmergencyCountdownScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Circle recipient and SOS delivery info
+                // Member & Device Identity and SOS delivery info
+                val activity = androidx.compose.ui.platform.LocalContext.current as? android.app.Activity
+                val memberLabel = activity?.intent?.getStringExtra("EXTRA_MEMBER_NAME") ?: activeEvent?.initiatedBy ?: "You"
+                val deviceLabel = activity?.intent?.getStringExtra("EXTRA_DEVICE_NAME") ?: "This device"
+                val severityLabel = activity?.intent?.getStringExtra("EXTRA_SEVERITY") ?: "High"
+
                 Text(
-                    text = "Emergency Contact: ${currentCircle?.name ?: "Primary Circle"}\nSOS Status: ${if (emergencyStatus == EmergencyStatus.ACTIVE) "ESCALATED ($sosDeliveryStatus)" else "PENDING COUNTDOWN ($countdownRemaining s)"}",
+                    text = "👤 $memberLabel · 📱 $deviceLabel ($severityLabel Severity)\nEmergency Contact: ${currentCircle?.name ?: "Primary Circle"}\nSOS Status: ${if (emergencyStatus == EmergencyStatus.ACTIVE) "ESCALATED ($sosDeliveryStatus)" else "PENDING COUNTDOWN ($countdownRemaining s)"}",
                     style = MaterialTheme.typography.bodySmall,
                     color = LocaColors.TextTertiary,
                     textAlign = TextAlign.Center
