@@ -17,6 +17,8 @@ interface ImpactRepository {
     val sensitivity: StateFlow<AccidentSensitivity>
     val liveSample: StateFlow<SensorSample?>
     val liveStats: StateFlow<PhoneImpactSensorEngine.LiveEngineStats>
+    val alertAudioPlayer: com.loca.app.core.audio.AlertAudioPlayer
+    val alertVibrator: com.loca.app.core.audio.AlertVibrator
 
     fun startMonitoring(): Boolean
     fun stopMonitoring()
@@ -29,5 +31,6 @@ interface ImpactRepository {
     suspend fun deleteEvent(eventId: String)
     suspend fun clearEventHistory()
     fun dismissActiveSafetyCheck()
+    fun playTestAlertBeep(): com.loca.app.core.audio.AudioPlaybackResult
     fun clear()
 }

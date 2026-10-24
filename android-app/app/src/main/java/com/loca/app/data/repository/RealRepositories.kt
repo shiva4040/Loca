@@ -12,7 +12,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import android.os.SystemClock
+import com.loca.app.core.preferences.LocaPreferences.ActiveCountdownState
+import com.loca.app.data.local.OfflineQueueDbHelper
+import com.loca.app.core.detection.peakAcceleration
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
@@ -1651,7 +1658,8 @@ class RealSafetyRepository(
 
 class RealEmergencyRepository(
     private val networkService: LocaNetworkService,
-    private val coroutineScope: CoroutineScope
+    private val coroutineScope: CoroutineScope,
+    private val preferences: LocaPreferences? = null
 ) : EmergencyRepository {
     private val _emergencyStatus = MutableStateFlow(EmergencyStatus.RESOLVED)
     override val emergencyStatus: StateFlow<EmergencyStatus> = _emergencyStatus.asStateFlow()
@@ -1661,6 +1669,17 @@ class RealEmergencyRepository(
 
     private val _countdownRemaining = MutableStateFlow(10)
     override val countdownRemaining: StateFlow<Int> = _countdownRemaining.asStateFlow()
+
+    private val _sosDeliveryStatus = MutableStateFlow("IDLE")
+    override val sosDeliveryStatus: StateFlow<String> = _sosDeliveryStatus.asStateFlow()
+
+    private val stateMutex = Mutex()
+    private val cancelledOrResolvedEventIds = ConcurrentHashMap.newKeySet<String>()
+
+    private var countdownJob: kotlinx.coroutines.Job? = null
+    private var countdownDeadlineElapsedRealtime: Long = 0L
+    private var countdownDeadlineWallClock: Long = 0L
+    private var currentActiveEventId: String? = null
 
     init {
         networkService.onEmergencyAlertListener = { circleId, alertType, data ->
@@ -1690,8 +1709,17 @@ class RealEmergencyRepository(
         networkService.onEmergencyStatusListener = { _, status, _ ->
             when (status.uppercase()) {
                 "RESOLVED", "CANCELLED" -> {
-                    _emergencyStatus.value = EmergencyStatus.RESOLVED
-                    _activeEmergencyEvent.value = null
+                    coroutineScope.launch {
+                        stateMutex.withLock {
+                            countdownJob?.cancel()
+                            countdownJob = null
+                            _countdownRemaining.value = 0
+                            clearPersistedCountdown()
+                            _emergencyStatus.value = EmergencyStatus.RESOLVED
+                            _activeEmergencyEvent.value = null
+                            _sosDeliveryStatus.value = "IDLE"
+                        }
+                    }
                 }
                 "ACKNOWLEDGED" -> {
                     _emergencyStatus.value = EmergencyStatus.ACKNOWLEDGED
@@ -1703,49 +1731,382 @@ class RealEmergencyRepository(
                 }
             }
         }
+
+        // Recover active countdown if process was restarted during an emergency countdown
+        coroutineScope.launch {
+            recoverPersistedCountdownIfValid()
+        }
+    }
+
+    private fun getPrefs(): LocaPreferences? {
+        return preferences ?: try { LocaApplication.instance.locaPreferences } catch (_: Exception) { null }
+    }
+
+    private fun clearPersistedCountdown() {
+        try {
+            getPrefs()?.clearActiveCountdown()
+        } catch (_: Exception) {}
+    }
+
+    private suspend fun recoverPersistedCountdownIfValid() {
+        stateMutex.withLock {
+            val saved = getPrefs()?.getActiveCountdown() ?: return@withLock
+            val nowWall = System.currentTimeMillis()
+            val nowElapsed = SystemClock.elapsedRealtime()
+
+            // Check if deadline passed or device rebooted (elapsedRealtime reset)
+            if (nowWall >= saved.deadlineWallClockMillis || saved.deadlineElapsedRealtime > (nowElapsed + 60000L)) {
+                Log.w(TAG, "Persisted countdown ${saved.eventId} expired while process was killed or device rebooted. Clearing state.")
+                clearPersistedCountdown()
+            } else {
+                val remainingSec = ((saved.deadlineWallClockMillis - nowWall) / 1000.0).toInt().coerceAtLeast(1)
+                Log.i(TAG, "Recovering active countdown for ${saved.eventId} with $remainingSec s remaining")
+                startAccidentCountdownLocked(
+                    assignedId = saved.eventId,
+                    eventLabel = saved.eventTypeLabel,
+                    peakAccel = saved.peakAccel,
+                    durationSec = remainingSec,
+                    event = null
+                )
+            }
+        }
+    }
+
+    override suspend fun startAccidentCountdown(
+        event: com.loca.app.core.detection.ImpactEvent?,
+        durationSec: Int
+    ) {
+        val assignedId = event?.id ?: "acc-${System.currentTimeMillis()}"
+        val eventLabel = event?.eventType?.label ?: "Suspected Accident"
+        val peakAccel = event?.peakAcceleration ?: 0f
+
+        stateMutex.withLock {
+            startAccidentCountdownLocked(assignedId, eventLabel, peakAccel, durationSec, event)
+        }
+    }
+
+    private suspend fun startAccidentCountdownLocked(
+        assignedId: String,
+        eventLabel: String,
+        peakAccel: Float,
+        durationSec: Int,
+        event: com.loca.app.core.detection.ImpactEvent?
+    ) {
+        // Idempotency: Prevent cancelled or resolved events from restarting
+        if (cancelledOrResolvedEventIds.contains(assignedId)) {
+            Log.i(TAG, "Event $assignedId was previously cancelled/resolved. Suppressing duplicate countdown.")
+            return
+        }
+
+        // Prevent restarting an active countdown for the same event ID
+        if (_emergencyStatus.value == EmergencyStatus.COUNTDOWN && currentActiveEventId == assignedId) {
+            Log.i(TAG, "Countdown already active for $assignedId. Ignoring duplicate trigger.")
+            return
+        }
+
+        currentActiveEventId = assignedId
+
+        // 1. Atomically create or retrieve unique emergency event
+        _emergencyStatus.value = EmergencyStatus.COUNTDOWN
+        _sosDeliveryStatus.value = "COUNTDOWN_ACTIVE"
+        _activeEmergencyEvent.value = EmergencyEvent(
+            id = assignedId,
+            type = "ACCIDENT_COUNTDOWN",
+            date = "Just now",
+            initiatedBy = "Automatic Sensor Monitor",
+            status = "COUNTDOWN",
+            location = "Locating device..."
+        )
+
+        val totalSec = durationSec.coerceIn(5, 60)
+
+        // 2. Start repeating emergency siren immediately
+        try {
+            LocaApplication.instance.alertAudioPlayer.startEmergencyAlarm(durationSec = totalSec, isTest = false)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to start emergency alarm: ${e.message}")
+        }
+
+        // 3. Start emergency vibration
+        try {
+            LocaApplication.instance.alertVibrator.vibrateEmergencyAlarm()
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to trigger emergency vibration: ${e.message}")
+        }
+
+        // 4. Start countdown immediately using configured duration & persist
+        val nowElapsed = SystemClock.elapsedRealtime()
+        val nowWall = System.currentTimeMillis()
+        countdownDeadlineElapsedRealtime = nowElapsed + (totalSec * 1000L)
+        countdownDeadlineWallClock = nowWall + (totalSec * 1000L)
+        _countdownRemaining.value = totalSec
+
+        try {
+            getPrefs()?.saveActiveCountdown(
+                eventId = assignedId,
+                eventTypeLabel = eventLabel,
+                peakAccel = peakAccel,
+                deadlineElapsedRealtime = countdownDeadlineElapsedRealtime,
+                deadlineWallClockMillis = countdownDeadlineWallClock
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to persist active countdown: ${e.message}")
+        }
+
+        val notifMemberName = event?.affectedUserName ?: event?.detectedByUserName
+        val notifDeviceName = event?.detectedByDeviceName
+        val notifSeverityLabel = event?.severity?.label ?: "High"
+        val notifTimeFormatted = event?.detectedAtMillis?.let {
+            java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault()).format(java.util.Date(it))
+        }
+        val notifLocationText = if (event?.latitude != null && event.longitude != null) {
+            String.format(java.util.Locale.US, "%.5f, %.5f", event.latitude, event.longitude)
+        } else null
+        val notifLocationAccuracy = event?.locationAccuracyM
+
+        // 5. Post high-priority emergency notification with working I'M SAFE and SEND SOS NOW actions
+        try {
+            com.loca.app.core.notification.LocaNotificationHelper.showEmergencyCountdownNotification(
+                context = LocaApplication.instance,
+                eventId = assignedId,
+                countdownRemainingSec = totalSec,
+                eventTypeLabel = eventLabel,
+                peakAccelMs2 = peakAccel,
+                memberName = notifMemberName,
+                deviceName = notifDeviceName,
+                severityLabel = notifSeverityLabel,
+                eventTimeFormatted = notifTimeFormatted,
+                locationText = notifLocationText,
+                locationAccuracyM = notifLocationAccuracy
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to display emergency countdown notification: ${e.message}")
+        }
+
+        // 6. Request supported full-screen emergency interface over other apps and lock screen
+        try {
+            com.loca.app.core.notification.LocaNotificationHelper.launchFullScreenCountdownIfPermitted(
+                context = LocaApplication.instance,
+                eventId = assignedId,
+                countdownRemainingSec = totalSec,
+                eventTypeLabel = eventLabel,
+                peakAccelMs2 = peakAccel
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to request full-screen emergency interface: ${e.message}")
+        }
+
+        // Ticking loop for countdown
+        countdownJob?.cancel()
+        countdownJob = coroutineScope.launch {
+            while (isActive && _emergencyStatus.value == EmergencyStatus.COUNTDOWN) {
+                val curElapsed = SystemClock.elapsedRealtime()
+                val remaining = kotlin.math.max(0, kotlin.math.ceil((countdownDeadlineElapsedRealtime - curElapsed) / 1000.0).toInt())
+                _countdownRemaining.value = remaining
+
+                // Update notification text every second
+                try {
+                    com.loca.app.core.notification.LocaNotificationHelper.showEmergencyCountdownNotification(
+                        context = LocaApplication.instance,
+                        eventId = assignedId,
+                        countdownRemainingSec = remaining,
+                        eventTypeLabel = eventLabel,
+                        peakAccelMs2 = peakAccel,
+                        memberName = notifMemberName,
+                        deviceName = notifDeviceName,
+                        severityLabel = notifSeverityLabel,
+                        eventTimeFormatted = notifTimeFormatted,
+                        locationText = notifLocationText,
+                        locationAccuracyM = notifLocationAccuracy
+                    )
+                } catch (_: Exception) {}
+
+                if (remaining <= 0) {
+                    // Timer reached 0 without user cancellation -> Escalate SOS!
+                    Log.w(TAG, "Emergency countdown reached 0! Escalating automatic SOS to Circle & emergency contacts...")
+                    stateMutex.withLock {
+                        clearPersistedCountdown()
+                        _emergencyStatus.value = EmergencyStatus.ACTIVE
+                        try {
+                            com.loca.app.core.notification.LocaNotificationHelper.cancelEmergencyAlertNotification(LocaApplication.instance)
+                            LocaApplication.instance.alertAudioPlayer.stopEmergencyAlarm()
+                            LocaApplication.instance.alertVibrator.cancelVibration()
+                        } catch (_: Exception) {}
+
+                        escalateAccidentToEmergency(event, assignedId)
+                    }
+                    break
+                }
+                kotlinx.coroutines.delay(250L)
+            }
+        }
+    }
+
+    private suspend fun escalateAccidentToEmergency(event: com.loca.app.core.detection.ImpactEvent?, eventId: String) {
+        val app = LocaApplication.instance
+        val circleId = networkService.currentCircleId
+        val curLoc = app.locationRepository.currentLocation.value
+
+        val locationText = if (curLoc != null && curLoc.latitude != 0.0) {
+            "${"%.4f".format(curLoc.latitude)}, ${"%.4f".format(curLoc.longitude)}"
+        } else {
+            "GPS Location Pending"
+        }
+
+        _activeEmergencyEvent.value = EmergencyEvent(
+            id = eventId,
+            type = "AUTOMATIC_ACCIDENT_SOS",
+            date = "Just now",
+            initiatedBy = "Automatic Sensor Monitor",
+            status = "ACTIVE",
+            location = locationText
+        )
+
+        _sosDeliveryStatus.value = "SENDING"
+
+        val payload = JSONObject().apply {
+            put("circleId", circleId)
+            put("accidentId", eventId)
+            put("source", "SENSOR_AUTOMATIC")
+            put("severity", event?.severity?.name ?: "HIGH")
+            put("peakAcceleration", event?.peakAcceleration ?: 0f)
+            put("message", "🚨 CRITICAL: Possible accident detected for circle member! No response received during emergency countdown.")
+            if (curLoc != null && curLoc.latitude != 0.0) {
+                put("latitude", curLoc.latitude)
+                put("longitude", curLoc.longitude)
+                put("accuracy", curLoc.accuracy)
+                put("timestamp", curLoc.timestamp)
+            }
+        }
+
+        if (circleId.isNotBlank()) {
+            try {
+                networkService.apiPost("/emergency/sos", payload)
+                Log.i(TAG, "Automatic SOS broadcast successfully sent to Circle $circleId")
+                _sosDeliveryStatus.value = "DELIVERED"
+            } catch (e: Exception) {
+                Log.w(TAG, "Failed to broadcast automatic SOS online (offline queue retained): ${e.message}")
+                _sosDeliveryStatus.value = "QUEUED_OFFLINE"
+                enqueueOfflineSos(circleId, eventId, payload)
+            }
+        } else {
+            _sosDeliveryStatus.value = "QUEUED_OFFLINE"
+            enqueueOfflineSos(circleId, eventId, payload)
+        }
+
+        // 2. High-priority persistent SOS alert notification
+        try {
+            com.loca.app.core.notification.LocaNotificationHelper.showEmergencyAlert(
+                context = app,
+                notificationId = 10098,
+                title = "🚨 EMERGENCY SOS BROADCASTED",
+                body = "Emergency alert was broadcasted to your Circle. Last reported location: $locationText"
+            )
+        } catch (_: Exception) {}
+    }
+
+    private fun enqueueOfflineSos(circleId: String, eventId: String, payload: JSONObject) {
+        try {
+            val userId = networkService.currentUserId
+            OfflineQueueDbHelper.getInstance(LocaApplication.instance).enqueue(
+                userId = userId,
+                eventType = "EMERGENCY_SOS",
+                payloadJson = payload.toString(),
+                idempotencyKey = "sos-$eventId"
+            )
+            Log.i(TAG, "SOS successfully persisted in OfflineQueueDbHelper with key sos-$eventId")
+        } catch (dbEx: Exception) {
+            Log.e(TAG, "Failed to enqueue SOS in offline DB: ${dbEx.message}")
+        }
     }
 
     override suspend fun triggerSOS(initiator: String) {
-        val circleId = networkService.currentCircleId
-        var assignedId = "sos-${System.currentTimeMillis()}"
-        if (circleId.isNotBlank()) {
+        stateMutex.withLock {
+            countdownJob?.cancel()
+            countdownJob = null
+            _countdownRemaining.value = 0
+            clearPersistedCountdown()
+
             try {
-                val payload = JSONObject().apply {
-                    put("circleId", circleId)
-                    put("message", "Emergency SOS triggered by $initiator")
+                com.loca.app.core.notification.LocaNotificationHelper.cancelEmergencyAlertNotification(LocaApplication.instance)
+                LocaApplication.instance.alertAudioPlayer.stopEmergencyAlarm()
+                LocaApplication.instance.alertVibrator.cancelVibration()
+            } catch (_: Exception) {}
+
+            val circleId = networkService.currentCircleId
+            var assignedId = "sos-${System.currentTimeMillis()}"
+            val curLoc = LocaApplication.instance.locationRepository.currentLocation.value
+
+            _emergencyStatus.value = EmergencyStatus.ACTIVE
+            _sosDeliveryStatus.value = "SENDING"
+
+            val payload = JSONObject().apply {
+                put("circleId", circleId)
+                put("message", "Emergency SOS triggered by $initiator")
+                if (curLoc != null && curLoc.latitude != 0.0) {
+                    put("latitude", curLoc.latitude)
+                    put("longitude", curLoc.longitude)
+                    put("accuracy", curLoc.accuracy)
                 }
-                val res = networkService.apiPost("/emergency/sos", payload)
-                val emObj = res.optJSONObject("emergency") ?: res
-                assignedId = emObj.optString("id", assignedId)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to post SOS: ${e.message}")
             }
+
+            if (circleId.isNotBlank()) {
+                try {
+                    val res = networkService.apiPost("/emergency/sos", payload)
+                    val emObj = res.optJSONObject("emergency") ?: res
+                    assignedId = emObj.optString("id", assignedId)
+                    _sosDeliveryStatus.value = "DELIVERED"
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to post SOS: ${e.message}")
+                    _sosDeliveryStatus.value = "QUEUED_OFFLINE"
+                    enqueueOfflineSos(circleId, assignedId, payload)
+                }
+            } else {
+                _sosDeliveryStatus.value = "QUEUED_OFFLINE"
+                enqueueOfflineSos(circleId, assignedId, payload)
+            }
+
+            _activeEmergencyEvent.value = EmergencyEvent(
+                id = assignedId,
+                type = "MANUAL_SOS",
+                date = "Just now",
+                initiatedBy = initiator,
+                status = "ACTIVE",
+                location = if (curLoc != null) "${"%.4f".format(curLoc.latitude)}, ${"%.4f".format(curLoc.longitude)}" else "Current Location"
+            )
         }
-        _emergencyStatus.value = EmergencyStatus.ACTIVE
-        _activeEmergencyEvent.value = EmergencyEvent(
-            id = assignedId,
-            type = "MANUAL_SOS",
-            date = "Just now",
-            initiatedBy = initiator,
-            status = "ACTIVE",
-            location = "Current Location"
-        )
     }
 
     override suspend fun simulateAccident() {
-        _countdownRemaining.value = 10
-        _emergencyStatus.value = EmergencyStatus.COUNTDOWN
+        startAccidentCountdown(durationSec = 10)
     }
 
     override suspend fun markSafe() {
-        val eventId = _activeEmergencyEvent.value?.id
-        if (!eventId.isNullOrBlank()) {
+        stateMutex.withLock {
+            countdownJob?.cancel()
+            countdownJob = null
+            _countdownRemaining.value = 0
+            clearPersistedCountdown()
+
+            val eventId = _activeEmergencyEvent.value?.id ?: currentActiveEventId
+            if (!eventId.isNullOrBlank()) {
+                cancelledOrResolvedEventIds.add(eventId)
+                try {
+                    networkService.apiPost("/accidents/$eventId/cancel", JSONObject().put("reason", "False alarm - user safe"))
+                } catch (_: Exception) {}
+            }
+
             try {
-                networkService.apiPost("/accidents/$eventId/cancel", JSONObject().put("reason", "False alarm - user safe"))
+                com.loca.app.core.notification.LocaNotificationHelper.cancelEmergencyAlertNotification(LocaApplication.instance)
+                LocaApplication.instance.alertAudioPlayer.stopEmergencyAlarm()
+                LocaApplication.instance.alertVibrator.cancelVibration()
             } catch (_: Exception) {}
+
+            _emergencyStatus.value = EmergencyStatus.RESOLVED
+            _activeEmergencyEvent.value = null
+            _sosDeliveryStatus.value = "IDLE"
+            currentActiveEventId = null
         }
-        _emergencyStatus.value = EmergencyStatus.RESOLVED
-        _activeEmergencyEvent.value = null
     }
 
     override suspend fun acknowledgeEmergency() {
@@ -1760,20 +2121,45 @@ class RealEmergencyRepository(
     }
 
     override suspend fun resolveEmergency() {
-        val eventId = _activeEmergencyEvent.value?.id
-        if (!eventId.isNullOrBlank()) {
+        stateMutex.withLock {
+            countdownJob?.cancel()
+            countdownJob = null
+            _countdownRemaining.value = 0
+            clearPersistedCountdown()
+
+            val eventId = _activeEmergencyEvent.value?.id ?: currentActiveEventId
+            if (!eventId.isNullOrBlank()) {
+                cancelledOrResolvedEventIds.add(eventId)
+                try {
+                    networkService.apiPost("/emergency/$eventId/resolve", JSONObject())
+                } catch (_: Exception) {}
+            }
             try {
-                networkService.apiPost("/emergency/$eventId/resolve", JSONObject())
+                com.loca.app.core.notification.LocaNotificationHelper.cancelEmergencyAlertNotification(LocaApplication.instance)
+                LocaApplication.instance.alertAudioPlayer.stopEmergencyAlarm()
+                LocaApplication.instance.alertVibrator.cancelVibration()
             } catch (_: Exception) {}
+
+            _emergencyStatus.value = EmergencyStatus.RESOLVED
+            _activeEmergencyEvent.value = null
+            _sosDeliveryStatus.value = "IDLE"
+            currentActiveEventId = null
         }
-        _emergencyStatus.value = EmergencyStatus.RESOLVED
-        _activeEmergencyEvent.value = null
     }
 
     override fun clear() {
-        _emergencyStatus.value = EmergencyStatus.RESOLVED
-        _activeEmergencyEvent.value = null
-        _countdownRemaining.value = 0
+        coroutineScope.launch {
+            stateMutex.withLock {
+                countdownJob?.cancel()
+                countdownJob = null
+                clearPersistedCountdown()
+                _emergencyStatus.value = EmergencyStatus.RESOLVED
+                _activeEmergencyEvent.value = null
+                _countdownRemaining.value = 0
+                _sosDeliveryStatus.value = "IDLE"
+                currentActiveEventId = null
+            }
+        }
     }
 }
 
@@ -1787,35 +2173,109 @@ class RealNotificationRepository(
     init {
         networkService.onNotificationListener = { notifObj ->
             val item = parseNotification(notifObj)
-            _notifications.value = listOf(item) + _notifications.value.filter { it.id != item.id }
+            val updated = listOf(item) + _notifications.value.filter { it.id != item.id && (item.eventId.isNullOrBlank() || it.eventId != item.eventId) }
+            _notifications.value = sortNotifications(updated)
         }
     }
 
+    private fun sortNotifications(list: List<NotificationItem>): List<NotificationItem> {
+        return list.sortedWith(
+            compareByDescending<NotificationItem> { it.priority == NotificationPriority.CRITICAL && it.unread }
+                .thenBy { it.priority.ordinal }
+                .thenByDescending { it.createdAtMillis }
+                .thenByDescending { it.id }
+        )
+    }
+
     private fun parseNotification(nObj: JSONObject): NotificationItem {
-        val type = nObj.optString("type", "general").lowercase()
+        val rawType = nObj.optString("type", "general").trim()
+        val typeLower = rawType.lowercase()
+
+        val category = when {
+            typeLower.contains("emergency") || typeLower.contains("sos") -> NotificationCategory.EMERGENCY
+            typeLower.contains("accident") || typeLower.contains("impact") || typeLower.contains("fall") || typeLower.contains("drop") -> NotificationCategory.IMPACT
+            typeLower.contains("place") || typeLower.contains("geofence") || typeLower.contains("trip") || typeLower.contains("driving") -> NotificationCategory.LOCATION_TRIP
+            typeLower.contains("member") || typeLower.contains("battery") || typeLower.contains("circle") || typeLower.contains("join") -> NotificationCategory.MEMBER_ACTIVITY
+            else -> NotificationCategory.SYSTEM
+        }
+
+        val priority = when (category) {
+            NotificationCategory.EMERGENCY -> NotificationPriority.CRITICAL
+            NotificationCategory.IMPACT -> NotificationPriority.HIGH
+            NotificationCategory.LOCATION_TRIP -> NotificationPriority.NORMAL
+            NotificationCategory.MEMBER_ACTIVITY -> NotificationPriority.NORMAL
+            NotificationCategory.SYSTEM -> NotificationPriority.LOW
+            NotificationCategory.ALL -> NotificationPriority.NORMAL
+        }
+
+        val createdAtRaw = nObj.optString("createdAt", nObj.optString("timestamp", ""))
+        val createdAtMillis = runCatching {
+            if (createdAtRaw.toLongOrNull() != null) {
+                val t = createdAtRaw.toLong()
+                if (t < 100_000_000_000L) t * 1000L else t
+            } else if (createdAtRaw.isNotBlank()) {
+                java.time.Instant.parse(createdAtRaw).toEpochMilli()
+            } else System.currentTimeMillis()
+        }.getOrDefault(System.currentTimeMillis())
+
+        val timeFormatted = runCatching {
+            val date = java.util.Date(createdAtMillis)
+            val sdf = java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault())
+            sdf.format(date)
+        }.getOrDefault("Just now")
+
+        val targetDest = when (category) {
+            NotificationCategory.EMERGENCY -> "safety"
+            NotificationCategory.IMPACT -> "safety"
+            NotificationCategory.LOCATION_TRIP -> if (typeLower.contains("trip")) "driving" else "places"
+            NotificationCategory.MEMBER_ACTIVITY -> "members"
+            else -> "home"
+        }
+
+        val metadataObj = nObj.optJSONObject("metadata")
+        val metaMap = mutableMapOf<String, Any?>()
+        if (metadataObj != null) {
+            val keys = metadataObj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                metaMap[k] = metadataObj.opt(k)
+            }
+        }
+
         return NotificationItem(
-            id = nObj.optString("id", ""),
+            id = nObj.optString("id", java.util.UUID.randomUUID().toString()),
             title = nObj.optString("title", "Notification"),
             description = nObj.optString("body", nObj.optString("description", "")),
-            time = nObj.optString("createdAt", "Just now"),
-            type = if (type.contains("emergency") || type.contains("sos")) "emergency"
-                   else if (type.contains("accident")) "accident"
-                   else if (type.contains("place") || type.contains("geofence")) "place"
-                   else if (type.contains("trip") || type.contains("driving")) "trip"
-                   else "general",
-            unread = !nObj.optBoolean("isRead", false)
+            time = timeFormatted,
+            type = rawType,
+            unread = !nObj.optBoolean("isRead", false),
+            targetDestination = targetDest,
+            category = category,
+            priority = priority,
+            circleId = nObj.optString("circleId").takeIf { it.isNotBlank() },
+            actorUserId = nObj.optString("userId").takeIf { it.isNotBlank() },
+            actorUserName = nObj.optString("userName").takeIf { it.isNotBlank() },
+            affectedUserId = nObj.optString("affectedUserId").takeIf { it.isNotBlank() },
+            affectedUserName = nObj.optString("affectedUserName").takeIf { it.isNotBlank() },
+            deviceId = nObj.optString("deviceId").takeIf { it.isNotBlank() },
+            deviceName = nObj.optString("deviceName").takeIf { it.isNotBlank() },
+            eventId = nObj.optString("entityId", nObj.optString("eventId")).takeIf { it.isNotBlank() },
+            createdAtMillis = createdAtMillis,
+            readAtMillis = if (nObj.has("readAt") && !nObj.isNull("readAt")) createdAtMillis else null,
+            deliveryStatus = nObj.optString("deliveryStatus", "DELIVERED"),
+            metadata = metaMap
         )
     }
 
     override suspend fun refreshNotifications() {
         try {
             val res = networkService.apiGet("/notifications")
-            val arr = res.optJSONArray("notifications") ?: JSONArray()
+            val arr = res.optJSONArray("notifications") ?: org.json.JSONArray()
             val list = mutableListOf<NotificationItem>()
             for (i in 0 until arr.length()) {
                 list.add(parseNotification(arr.getJSONObject(i)))
             }
-            _notifications.value = list
+            _notifications.value = sortNotifications(list)
         } catch (e: Exception) {
             Log.w(TAG, "Failed to refresh notifications: ${e.message}")
         }
@@ -1837,7 +2297,18 @@ class RealNotificationRepository(
         } catch (_: Exception) {}
     }
 
+    override suspend fun dismissNotification(id: String) {
+        // Preserve active unresolved SOS events even if ordinary notifications are dismissed
+        _notifications.value = _notifications.value.filterNot {
+            it.id == id && !(it.priority == NotificationPriority.CRITICAL && it.unread)
+        }
+        try {
+            networkService.apiDelete("/notifications/$id")
+        } catch (_: Exception) {}
+    }
+
     override fun clear() {
-        _notifications.value = emptyList()
+        // Clear ordinary notifications, preserve active critical emergencies
+        _notifications.value = _notifications.value.filter { it.priority == NotificationPriority.CRITICAL && it.unread }
     }
 }

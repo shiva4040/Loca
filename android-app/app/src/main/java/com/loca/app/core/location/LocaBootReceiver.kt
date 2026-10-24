@@ -48,12 +48,22 @@ class LocaBootReceiver : BroadcastReceiver() {
             return
         }
 
-        // 4. Restart Foreground Tracking Service
+        // 4. Restart Foreground Tracking Service if enabled
         try {
             Log.i(TAG, "Pre-conditions met. Restoring LocaLocationService after reboot/update...")
             LocaLocationService.start(context)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to restore LocaLocationService after boot: ${e.message}")
+        }
+
+        // 5. Restart Background Accident Monitoring Service if enabled
+        if (preferences.isAccidentProtectionEnabled) {
+            try {
+                Log.i(TAG, "Restoring LocaSafetyMonitoringService after reboot/update...")
+                com.loca.app.core.sensor.LocaSafetyMonitoringService.start(context)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to restore LocaSafetyMonitoringService after boot: ${e.message}")
+            }
         }
     }
 

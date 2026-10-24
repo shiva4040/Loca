@@ -10,6 +10,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import android.util.Log
 
 /**
  * Phase 19: Native Android Notification Helper.
@@ -21,9 +22,16 @@ object LocaNotificationHelper {
     const val CHANNEL_EMERGENCY = "loca_emergency_channel"
     const val CHANNEL_GENERAL = "loca_general_channel"
     const val CHANNEL_TRACKING = "loca_tracking_channel"
+    const val CHANNEL_SAFETY_MONITORING = "loca_safety_monitoring_channel"
+
+    const val NOTIFICATION_ID_SAFETY_MONITORING = 10100
+    const val NOTIFICATION_ID_EMERGENCY_ALERT = 10099
 
     private const val EMERGENCY_CHANNEL_NAME = "Emergency & Accident Alerts"
     private const val EMERGENCY_CHANNEL_DESC = "Critical real-time alerts for manual SOS triggers and detected accident events."
+
+    private const val SAFETY_MONITORING_CHANNEL_NAME = "Safety & Impact Monitoring"
+    private const val SAFETY_MONITORING_CHANNEL_DESC = "Persistent foreground notification displayed while background accident monitoring is active."
 
     private const val GENERAL_CHANNEL_NAME = "General Updates"
     private const val GENERAL_CHANNEL_DESC = "Updates on places, trips, and circle safety score changes."
@@ -35,7 +43,7 @@ object LocaNotificationHelper {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-            // 1. High-importance emergency channel
+            // 1. High-importance emergency channel with alarm audio attributes & vibration
             val emergencyChannel = NotificationChannel(
                 CHANNEL_EMERGENCY,
                 EMERGENCY_CHANNEL_NAME,
@@ -43,11 +51,28 @@ object LocaNotificationHelper {
             ).apply {
                 description = EMERGENCY_CHANNEL_DESC
                 enableVibration(true)
+                vibrationPattern = longArrayOf(0, 300, 150, 300, 150, 450)
                 enableLights(true)
                 setShowBadge(true)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                setBypassDnd(true)
             }
 
-            // 2. Default-importance general updates channel
+            // 2. Low-importance persistent monitoring channel (quiet background service)
+            val safetyMonitoringChannel = NotificationChannel(
+                CHANNEL_SAFETY_MONITORING,
+                SAFETY_MONITORING_CHANNEL_NAME,
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = SAFETY_MONITORING_CHANNEL_DESC
+                setShowBadge(false)
+                enableVibration(false)
+                vibrationPattern = null
+                setSound(null, null)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            }
+
+            // 3. Default-importance general updates channel
             val generalChannel = NotificationChannel(
                 CHANNEL_GENERAL,
                 GENERAL_CHANNEL_NAME,
@@ -57,7 +82,7 @@ object LocaNotificationHelper {
                 setShowBadge(true)
             }
 
-            // 3. Low-importance tracking channel for foreground service
+            // 4. Low-importance tracking channel for foreground service
             val trackingChannel = NotificationChannel(
                 CHANNEL_TRACKING,
                 TRACKING_CHANNEL_NAME,
@@ -65,11 +90,214 @@ object LocaNotificationHelper {
             ).apply {
                 description = TRACKING_CHANNEL_DESC
                 setShowBadge(false)
+                enableVibration(false)
+                vibrationPattern = null
+                setSound(null, null)
             }
 
             notificationManager.createNotificationChannel(emergencyChannel)
+            notificationManager.createNotificationChannel(safetyMonitoringChannel)
             notificationManager.createNotificationChannel(generalChannel)
             notificationManager.createNotificationChannel(trackingChannel)
+        }
+    }
+
+    /**
+     * Builds the persistent foreground notification required by Android for continuous sensor monitoring.
+     */
+    fun buildSafetyMonitoringNotification(
+        context: Context,
+        isDegraded: Boolean = false
+    ): android.app.Notification {
+        val title = if (isDegraded) {
+            "LOCA Safety Monitoring — Degraded"
+        } else {
+            "LOCA Safety Monitoring — Active"
+        }
+
+        val text = if (isDegraded) {
+            "Accident protection active with limited hardware sensors."
+        } else {
+            "Continuous accident and impact sensor monitoring is active."
+        }
+
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent = if (launchIntent != null) {
+            PendingIntent.getActivity(
+                context,
+                0,
+                launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        } else null
+
+        val builder = NotificationCompat.Builder(context, CHANNEL_SAFETY_MONITORING)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setOngoing(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setSilent(true)
+            .setVibrate(null)
+            .setSound(null)
+
+        if (pendingIntent != null) {
+            builder.setContentIntent(pendingIntent)
+        }
+
+        return builder.build()
+    }
+
+    /**
+     * Displays high-priority emergency countdown notification with full-screen intent
+     * and lock-screen actionable buttons ("I'M SAFE" and "SEND SOS NOW").
+     */
+    fun showEmergencyCountdownNotification(
+        context: Context,
+        eventId: String,
+        countdownRemainingSec: Int,
+        eventTypeLabel: String = "Possible Accident",
+        peakAccelMs2: Float = 0f,
+        memberName: String? = null,
+        deviceName: String? = null,
+        severityLabel: String? = null,
+        eventTimeFormatted: String? = null,
+        locationText: String? = null,
+        locationAccuracyM: Float? = null
+    ) {
+        if (!hasNotificationPermission(context)) return
+
+        // 1. Full-screen intent pointing to EmergencyCountdownActivity
+        val fullScreenIntent = Intent(context, com.loca.app.feature.emergency.EmergencyCountdownActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("EXTRA_EVENT_ID", eventId)
+            putExtra("EXTRA_COUNTDOWN_SEC", countdownRemainingSec)
+            putExtra("EXTRA_EVENT_LABEL", eventTypeLabel)
+            putExtra("EXTRA_PEAK_ACCEL", peakAccelMs2)
+            putExtra("EXTRA_MEMBER_NAME", memberName)
+            putExtra("EXTRA_DEVICE_NAME", deviceName)
+            putExtra("EXTRA_SEVERITY", severityLabel)
+        }
+        val fullScreenPending = PendingIntent.getActivity(
+            context,
+            201,
+            fullScreenIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        // 2. Action: "I'M SAFE — CANCEL ALERT"
+        val cancelIntent = Intent(context, com.loca.app.core.sensor.LocaSafetyMonitoringService::class.java).apply {
+            action = com.loca.app.core.sensor.LocaSafetyMonitoringService.ACTION_CANCEL_ALERT
+            putExtra("EXTRA_EVENT_ID", eventId)
+        }
+        val cancelPending = PendingIntent.getService(
+            context,
+            202,
+            cancelIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        // 3. Action: "SEND SOS NOW"
+        val sosIntent = Intent(context, com.loca.app.core.sensor.LocaSafetyMonitoringService::class.java).apply {
+            action = com.loca.app.core.sensor.LocaSafetyMonitoringService.ACTION_SEND_SOS_NOW
+            putExtra("EXTRA_EVENT_ID", eventId)
+        }
+        val sosPending = PendingIntent.getService(
+            context,
+            203,
+            sosIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val title = "HIGH IMPACT DETECTED — Are you safe? ($countdownRemainingSec s)"
+        val memberDisplay = memberName?.takeIf { it.isNotBlank() } ?: "Circle Member"
+        val deviceDisplay = deviceName?.takeIf { it.isNotBlank() } ?: "Registered Device"
+        val severityDisplay = severityLabel?.takeIf { it.isNotBlank() } ?: "High"
+        val timeDisplay = eventTimeFormatted?.takeIf { it.isNotBlank() } ?: "Just now"
+        val locDisplay = when {
+            locationText != null && locationAccuracyM != null -> "$locationText (±${locationAccuracyM.toInt()}m)"
+            locationText != null -> locationText
+            else -> "Not available"
+        }
+
+        val bodyShort = "Possible accident detected ($severityDisplay severity). Alerting Circle in $countdownRemainingSec seconds. Tap to respond."
+        val bodyLong = buildString {
+            appendLine("Possible accident detected.")
+            appendLine("Member: $memberDisplay")
+            appendLine("Device: $deviceDisplay")
+            appendLine("Event: $eventTypeLabel")
+            appendLine("Severity: $severityDisplay")
+            appendLine("Detected: $timeDisplay")
+            appendLine("Location: $locDisplay")
+            appendLine("Countdown: Alerting Circle in $countdownRemainingSec seconds.")
+            append("Action: Open LOCA to respond, or tap I'M SAFE / SEND SOS NOW.")
+        }
+
+        val builder = NotificationCompat.Builder(context, CHANNEL_EMERGENCY)
+            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setContentTitle(title)
+            .setContentText(bodyShort)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(bodyLong))
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setFullScreenIntent(fullScreenPending, true)
+            .setContentIntent(fullScreenPending)
+            .addAction(android.R.drawable.checkbox_on_background, "✓ I'M SAFE", cancelPending)
+            .addAction(android.R.drawable.ic_dialog_alert, "🚨 SEND SOS NOW", sosPending)
+
+        try {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_EMERGENCY_ALERT, builder.build())
+        } catch (_: SecurityException) {
+            // Handled
+        }
+    }
+
+    fun cancelEmergencyAlertNotification(context: Context) {
+        try {
+            NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID_EMERGENCY_ALERT)
+        } catch (_: Exception) {}
+    }
+
+    /**
+     * Attempts to launch the EmergencyCountdownActivity directly over other apps or the lock screen.
+     * On devices where background activity launch is permitted (e.g. keyguard active, screen-off, or overlay granted),
+     * this brings the countdown interface up immediately.
+     */
+    fun launchFullScreenCountdownIfPermitted(
+        context: Context,
+        eventId: String,
+        countdownRemainingSec: Int,
+        eventTypeLabel: String = "Possible Accident",
+        peakAccelMs2: Float = 0f
+    ) {
+        try {
+            val intent = Intent(context, com.loca.app.feature.emergency.EmergencyCountdownActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra("EXTRA_EVENT_ID", eventId)
+                putExtra("EXTRA_COUNTDOWN_SEC", countdownRemainingSec)
+                putExtra("EXTRA_EVENT_LABEL", eventTypeLabel)
+                putExtra("EXTRA_PEAK_ACCEL", peakAccelMs2)
+            }
+            context.startActivity(intent)
+            Log.i("LocaNotificationHelper", "Emergency full-screen activity requested for event $eventId")
+        } catch (e: Exception) {
+            Log.w("LocaNotificationHelper", "Direct activity start restricted by platform (heads-up notification displays): ${e.message}")
+        }
+    }
+
+    fun hasFullScreenIntentPermission(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            notificationManager?.canUseFullScreenIntent() ?: true
+        } else {
+            true
         }
     }
 
@@ -112,6 +340,9 @@ object LocaNotificationHelper {
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setSilent(true)
+            .setVibrate(null)
+            .setSound(null)
 
         if (pendingIntent != null) {
             builder.setContentIntent(pendingIntent)

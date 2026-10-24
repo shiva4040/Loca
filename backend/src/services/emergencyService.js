@@ -106,10 +106,15 @@ export const emergencyService = {
     }
 
     // 2. Dispatch persistent notifications to active Circle members
+    const deviceName = metadataObj.deviceName || 'Mobile Device';
+    const locText = coords.latitude && coords.longitude ? `${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)}` : 'Location pending';
+    const accText = safeAccuracy ? `±${Math.round(safeAccuracy)}m` : 'Not available';
+    const formattedBody = `Member: ${userName}\nDevice: ${deviceName}\nEvent: Manual Emergency SOS\nStatus: SOS Active\nLocation: ${locText} (${accText})\nAction: Open LOCA to respond.`;
+
     await notificationService.createNotificationForCircle(circleId, {
       type: 'EMERGENCY_ALERT',
-      title: 'Emergency SOS Alert!',
-      body: `${userName} triggered an Emergency SOS!`,
+      title: '🚨 SOS ALERT — Emergency Triggered',
+      body: formattedBody,
       entityType: 'emergency',
       entityId: emergencyId,
       metadata: emergencyRecord,
@@ -191,10 +196,14 @@ export const emergencyService = {
       });
     }
 
+    const locText = latitude && longitude ? `${latitude.toFixed(4)}, ${longitude.toFixed(4)}` : 'Location pending';
+    const accText = accuracy ? `±${Math.round(accuracy)}m` : 'Not available';
+    const formattedBody = `Member: ${userName}\nEvent: Possible accident detected\nStatus: SOS Escalated\nLocation: ${locText} (${accText})\nAction: Open LOCA to view map and assist.`;
+
     await notificationService.createNotificationForCircle(circleId, {
       type: 'EMERGENCY_ALERT',
-      title: 'Possible Accident Alert!',
-      body: `Loca detected a possible accident for ${userName}.`,
+      title: '🚨 SOS ALERT — Possible Accident Detected',
+      body: formattedBody,
       entityType: 'emergency',
       entityId: emergencyId,
       metadata: emergencyRecord,

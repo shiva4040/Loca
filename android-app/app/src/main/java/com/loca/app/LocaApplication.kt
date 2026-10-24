@@ -32,6 +32,10 @@ class LocaApplication : Application() {
         private set
     lateinit var impactRepository: ImpactRepository
         private set
+    lateinit var alertAudioPlayer: com.loca.app.core.audio.AlertAudioPlayer
+        private set
+    lateinit var alertVibrator: com.loca.app.core.audio.AlertVibrator
+        private set
     lateinit var emergencyRepository: EmergencyRepository
         private set
     lateinit var placeRepository: PlaceRepository
@@ -96,8 +100,16 @@ class LocaApplication : Application() {
         circleRepository = RealCircleRepository(networkService, authRepository, locaPreferences, applicationScope)
         tripRepository = RealTripRepository(networkService, applicationScope)
         safetyRepository = RealSafetyRepository(networkService, applicationScope)
-        impactRepository = RealImpactRepository(this, networkService, applicationScope)
-        emergencyRepository = RealEmergencyRepository(networkService, applicationScope)
+        alertAudioPlayer = com.loca.app.core.audio.LocaAlertAudioPlayer(this)
+        alertVibrator = com.loca.app.core.audio.LocaAlertVibrator(this)
+        impactRepository = RealImpactRepository(
+            context = this,
+            networkService = networkService,
+            coroutineScope = applicationScope,
+            alertAudioPlayer = alertAudioPlayer,
+            alertVibrator = alertVibrator
+        )
+        emergencyRepository = RealEmergencyRepository(networkService, applicationScope, locaPreferences)
         placeRepository = RealPlaceRepository(networkService, applicationScope)
         timelineRepository = RealTimelineRepository(networkService, applicationScope)
         notificationRepository = RealNotificationRepository(networkService, applicationScope)
@@ -105,10 +117,13 @@ class LocaApplication : Application() {
         // 6. Automatically start impact sensor monitoring whenever accident protection is enabled
         applicationScope.launch {
             safetyRepository.accidentProtectionActive.collect { active ->
+                locaPreferences.isAccidentProtectionEnabled = active
                 if (active) {
                     impactRepository.startMonitoring()
+                    com.loca.app.core.sensor.LocaSafetyMonitoringService.start(this@LocaApplication)
                 } else {
                     impactRepository.stopMonitoring()
+                    com.loca.app.core.sensor.LocaSafetyMonitoringService.stop(this@LocaApplication)
                 }
             }
         }

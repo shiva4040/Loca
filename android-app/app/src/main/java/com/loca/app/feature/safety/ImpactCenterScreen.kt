@@ -12,6 +12,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -418,6 +420,11 @@ private fun LiveMonitorTab(uiState: SafetyUiState, viewModel: SafetyViewModel) {
             }
         }
 
+        // Audio & Alert Tone Diagnostics (Test Beep)
+        item {
+            AudioAlertDiagnosticsCard(uiState = uiState, viewModel = viewModel)
+        }
+
         // Hardware Sensor Chips
         item {
             GlassSurface(
@@ -674,20 +681,38 @@ private fun TestLabTab(
                         )
                     }
 
-                    Button(
-                        onClick = { viewModel.runAllLabTests() },
-                        enabled = !isRunning,
-                        colors = ButtonDefaults.buttonColors(containerColor = LocaColors.PrimaryBlue),
-                        shape = PillShape
-                    ) {
-                        if (isRunning) {
-                            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Testing...")
-                        } else {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { viewModel.testAlertBeep() },
+                            enabled = !uiState.isTestingAudio,
+                            shape = PillShape,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.PrimaryBlue)
+                        ) {
+                            if (uiState.isTestingAudio) {
+                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                            } else {
+                                Icon(Icons.AutoMirrored.Rounded.VolumeUp, contentDescription = null, modifier = Modifier.size(16.dp), tint = LocaColors.PrimaryBlueHover)
+                            }
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Run All")
+                            Text("Test Beep", fontSize = 12.sp)
+                        }
+
+                        Button(
+                            onClick = { viewModel.runAllLabTests() },
+                            enabled = !isRunning,
+                            colors = ButtonDefaults.buttonColors(containerColor = LocaColors.PrimaryBlue),
+                            shape = PillShape
+                        ) {
+                            if (isRunning) {
+                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Testing...")
+                            } else {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Run All")
+                            }
                         }
                     }
                 }
@@ -1234,6 +1259,32 @@ private fun HistoryTab(
                         val peakVal = event.peakAcceleration
                         val confVal = event.confidenceScore
                         val eventTime = event.detectedAtMillis
+                        val memberName = event.detectedByUserName ?: "Circle Member"
+                        val deviceLabel = event.detectedByDeviceName ?: "Unknown device"
+
+                        Spacer(modifier = Modifier.height(6.dp))
+                        // Member & Device Identity Row
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(LocaShapes.small)
+                                .background(Color(0x1A3B82F6))
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = "👤 $memberName",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = LocaColors.PrimaryBlueHover
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "·  📱 $deviceLabel",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LocaColors.TextTertiary,
+                                maxLines = 1
+                            )
+                        }
 
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
@@ -1452,6 +1503,207 @@ private fun FilterPill(label: String, isSelected: Boolean, onClick: () -> Unit) 
             fontSize = 11.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
         )
+    }
+}
+
+@Composable
+private fun AudioAlertDiagnosticsCard(uiState: SafetyUiState, viewModel: SafetyViewModel) {
+    val audioDiag = uiState.audioDiagnostics
+    val lastAudio = uiState.audioPlaybackResult
+    val isTesting = uiState.isTestingAudio
+
+    GlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = GlassCardShape,
+        backgroundColor = LocaColors.GlassSurfaceCard,
+        borderColor = when (lastAudio?.state) {
+            com.loca.app.core.audio.AudioPlaybackState.SUCCESS -> LocaColors.SafetyGreen.copy(alpha = 0.5f)
+            com.loca.app.core.audio.AudioPlaybackState.MUTED_BY_DEVICE -> LocaColors.WarningAmber.copy(alpha = 0.5f)
+            com.loca.app.core.audio.AudioPlaybackState.FAILED -> LocaColors.EmergencyRed.copy(alpha = 0.5f)
+            else -> LocaColors.GlassBorder
+        }
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                        contentDescription = null,
+                        tint = LocaColors.PrimaryBlueHover,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            text = "Audio & Alert Tone Diagnostics",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White
+                        )
+                        Text(
+                            text = "Bundled short alert tone verification",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LocaColors.TextSecondary
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = { viewModel.testAlertBeep() },
+                    enabled = !isTesting,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isTesting) LocaColors.GlassSurfaceCard else LocaColors.PrimaryBlue
+                    ),
+                    shape = PillShape
+                ) {
+                    if (isTesting) {
+                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Playing...", fontSize = 12.sp)
+                    } else {
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Test Beep", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Audio Configuration Chips
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val ringerMode = audioDiag?.ringerMode ?: "UNKNOWN"
+                AudioConfigChip(
+                    label = "Ringer Mode",
+                    value = ringerMode,
+                    isPositive = ringerMode == "NORMAL",
+                    isWarning = ringerMode == "VIBRATE",
+                    modifier = Modifier.weight(1f)
+                )
+
+                val vol = audioDiag?.currentVolume ?: 0
+                val maxVol = audioDiag?.maxVolume ?: 15
+                AudioConfigChip(
+                    label = "Volume",
+                    value = "$vol / $maxVol",
+                    isPositive = vol > 0 && ringerMode != "SILENT",
+                    isWarning = vol == 0,
+                    modifier = Modifier.weight(1f)
+                )
+
+                val resValid = audioDiag?.bundledResourceValid ?: true
+                AudioConfigChip(
+                    label = "Bundled WAV",
+                    value = if (resValid) "READY" else "MISSING",
+                    isPositive = resValid,
+                    isWarning = !resValid,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // Visible Playback Result Banner
+            if (lastAudio != null && lastAudio.state != com.loca.app.core.audio.AudioPlaybackState.IDLE) {
+                Spacer(modifier = Modifier.height(10.dp))
+                val (bgColor, borderColor, textColor, icon) = when (lastAudio.state) {
+                    com.loca.app.core.audio.AudioPlaybackState.SUCCESS -> AudioStatusVisuals(Color(0x3310B981), LocaColors.SafetyGreen, LocaColors.SafetyGreenLight, Icons.Rounded.CheckCircle)
+                    com.loca.app.core.audio.AudioPlaybackState.MUTED_BY_DEVICE -> AudioStatusVisuals(Color(0x33F59E0B), LocaColors.WarningAmber, LocaColors.WarningAmber, Icons.AutoMirrored.Rounded.VolumeOff)
+                    com.loca.app.core.audio.AudioPlaybackState.PLAYING -> AudioStatusVisuals(Color(0x333B82F6), LocaColors.PrimaryBlue, LocaColors.PrimaryBlueHover, Icons.AutoMirrored.Rounded.VolumeUp)
+                    com.loca.app.core.audio.AudioPlaybackState.FAILED -> AudioStatusVisuals(Color(0x33EF4444), LocaColors.EmergencyRed, LocaColors.EmergencyRedLight, Icons.Rounded.Error)
+                    else -> AudioStatusVisuals(Color(0x22FFFFFF), LocaColors.GlassBorder, Color.White, Icons.Rounded.Info)
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(bgColor)
+                        .border(1.dp, borderColor.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(icon, contentDescription = null, tint = textColor, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = lastAudio.state.name,
+                                color = textColor,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
+                            )
+                            if (lastAudio.playbackMethodUsed != "NONE") {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "(${lastAudio.playbackMethodUsed})",
+                                    color = LocaColors.TextTertiary,
+                                    fontSize = 10.sp
+                                )
+                            }
+                        }
+                        Text(
+                            text = lastAudio.message,
+                            color = Color.White,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class AudioStatusVisuals(val bg: Color, val border: Color, val text: Color, val icon: androidx.compose.ui.graphics.vector.ImageVector)
+
+@Composable
+private fun AudioConfigChip(
+    label: String,
+    value: String,
+    isPositive: Boolean,
+    isWarning: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(
+                when {
+                    isPositive -> Color(0x2210B981)
+                    isWarning -> Color(0x22F59E0B)
+                    else -> Color(0x22EF4444)
+                }
+            )
+            .border(
+                1.dp,
+                when {
+                    isPositive -> LocaColors.SafetyGreen.copy(alpha = 0.4f)
+                    isWarning -> LocaColors.WarningAmber.copy(alpha = 0.4f)
+                    else -> LocaColors.EmergencyRed.copy(alpha = 0.4f)
+                },
+                RoundedCornerShape(8.dp)
+            )
+            .padding(vertical = 8.dp, horizontal = 4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(text = label, color = LocaColors.TextTertiary, fontSize = 9.sp)
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = value,
+                color = when {
+                    isPositive -> LocaColors.SafetyGreenLight
+                    isWarning -> LocaColors.WarningAmber
+                    else -> LocaColors.EmergencyRedLight
+                },
+                fontWeight = FontWeight.Bold,
+                fontSize = 11.sp
+            )
+        }
     }
 }
 

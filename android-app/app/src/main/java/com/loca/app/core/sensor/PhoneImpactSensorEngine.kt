@@ -41,6 +41,8 @@ class PhoneImpactSensorEngine(
         private const val TAG = "PhoneImpactSensorEngine"
         private const val RING_BUFFER_SIZE = 300 // ~5.0s buffer at 60Hz
         private const val POST_CANDIDATE_WINDOW_MS = 1000L // 1.0s post-trigger observation window
+        private const val SENSOR_WARMUP_DURATION_MS = 2000L // 2.0s settling period for sensor hardware & gravity filter
+        private const val SENSOR_WARMUP_MIN_SAMPLES = 40L   // At least 40 samples to stabilize filters
     }
 
     data class LiveEngineStats(
@@ -354,7 +356,10 @@ class PhoneImpactSensorEngine(
                     }
                     sampleBuffer.add(sample)
 
-                    if (activeAnalysisJob == null && decisionEngine.isCandidateTrigger(sample)) {
+                    val timeSinceStart = nowWall - monitoringStartTime
+                    val isWarmedUp = timeSinceStart >= SENSOR_WARMUP_DURATION_MS && preprocessor.totalSamples >= SENSOR_WARMUP_MIN_SAMPLES
+
+                    if (isWarmedUp && activeAnalysisJob == null && decisionEngine.isCandidateTrigger(sample)) {
                         candidateTriggered = true
                         triggerTimeNanos = sample.timestampNanos
                         _liveStats.value = _liveStats.value.copy(lastCandidatePeakMs2 = sample.dynamicAccelMagnitude)

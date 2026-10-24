@@ -72,10 +72,10 @@ class GpsFilter {
             return null
         }
 
-        // 3. Compute distance in meters
+        // 3. Compute distance in meters and implied velocity
         val distMeters = haversineMeters(prev.latitude, prev.longitude, rawLat, rawLng)
         val calculatedSpeedMps = distMeters / elapsedSec
-        val calculatedSpeedKmh = calculatedSpeedMps * 3.6f
+        val calculatedSpeedKmh = (calculatedSpeedMps * 3.6).toFloat()
 
         // 4. Suspicious GPS Jump Detection (Teleportation check)
         // If speed exceeds max plausible AND displacement exceeds combined accuracy margin
@@ -86,17 +86,38 @@ class GpsFilter {
             if (consecutiveRejections < 3) {
                 return null
             }
+        } else {
+            consecutiveRejections = 0
         }
-        consecutiveRejections = 0
 
-        // 5. Time gap or large movement: If >30 seconds elapsed or displacement > 150m, do NOT smooth
-        // (smoothing across long intervals creates false locations). Accept directly as fresh fix.
+        // 5. Jitter Noise vs True Movement Evaluation
+        // If displacement is within GPS horizontal accuracy uncertainty margin, phone is stationary
+        val jitterMargin = (prev.accuracy + accuracy) * 0.75f
+        val isWithinJitterCircle = distMeters <= jitterMargin || distMeters < 3.5
+
+        val validatedSpeedKmh: Float = when {
+            // Gold standard: Device hardware reported valid GNSS Doppler speed
+            rawSpeedMps > 0.3f -> (rawSpeedMps * 3.6f).coerceIn(0f, MAX_SPEED_KMH)
+
+            // Stationary: displacement is within GPS horizontal accuracy uncertainty margin
+            isWithinJitterCircle -> 0.0f
+
+            // Interval too short for differential calculation without hardware speed: avoid dividing by small fractions
+            elapsedSec < 0.8f -> {
+                if (prev.speedKmh > 0f && distMeters > 5.0) prev.speedKmh else 0.0f
+            }
+
+            // Valid differential movement
+            else -> calculatedSpeedKmh.coerceIn(0f, MAX_SPEED_KMH)
+        }
+
+        // 6. Time gap or large movement: If >30 seconds elapsed or displacement > 150m, do NOT smooth
         if (elapsedSec > 30.0f || distMeters > 150.0) {
             val freshFix = FilteredFix(
                 latitude = rawLat,
                 longitude = rawLng,
                 accuracy = accuracy,
-                speedKmh = if (rawSpeedMps > 0) rawSpeedMps * 3.6f else calculatedSpeedKmh.toFloat().coerceAtLeast(0f),
+                speedKmh = validatedSpeedKmh,
                 bearing = bearing,
                 timestampMs = timestampMs,
                 isSmoothed = false
@@ -105,7 +126,7 @@ class GpsFilter {
             return freshFix
         }
 
-        // 6. Accuracy-Aware Alpha Smoothing for legitimate continuous movement
+        // 7. Accuracy-Aware Alpha Smoothing for legitimate continuous movement
         val alpha = when {
             accuracy <= 10.0f -> 0.85f
             accuracy <= 25.0f -> 0.70f
@@ -115,13 +136,12 @@ class GpsFilter {
 
         val smoothedLat = prev.latitude + alpha * (rawLat - prev.latitude)
         val smoothedLng = prev.longitude + alpha * (rawLng - prev.longitude)
-        val speedKmh = if (rawSpeedMps > 0) rawSpeedMps * 3.6f else calculatedSpeedKmh.toFloat().coerceAtLeast(0f)
 
         val result = FilteredFix(
             latitude = smoothedLat,
             longitude = smoothedLng,
             accuracy = accuracy,
-            speedKmh = speedKmh,
+            speedKmh = validatedSpeedKmh,
             bearing = bearing,
             timestampMs = timestampMs,
             isSmoothed = true

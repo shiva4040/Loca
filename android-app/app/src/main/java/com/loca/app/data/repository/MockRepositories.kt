@@ -939,6 +939,77 @@ class MockImpactRepository : ImpactRepository {
         _activeSafetyCheckEvent.value = null
     }
 
+    override val alertAudioPlayer: com.loca.app.core.audio.AlertAudioPlayer = object : com.loca.app.core.audio.AlertAudioPlayer {
+        private val _result = MutableStateFlow(
+            com.loca.app.core.audio.AudioPlaybackResult(
+                state = com.loca.app.core.audio.AudioPlaybackState.SUCCESS,
+                message = "Mock test beep played successfully."
+            )
+        )
+        override val lastPlaybackResult: StateFlow<com.loca.app.core.audio.AudioPlaybackResult> = _result.asStateFlow()
+        override fun playAlertTone(isTest: Boolean): com.loca.app.core.audio.AudioPlaybackResult {
+            val res = com.loca.app.core.audio.AudioPlaybackResult(
+                state = com.loca.app.core.audio.AudioPlaybackState.SUCCESS,
+                message = if (isTest) "Mock test beep played." else "Mock impact tone played.",
+                playbackMethodUsed = "MOCK_PLAYER"
+            )
+            _result.value = res
+            return res
+        }
+
+        private val _isAlarmActive = MutableStateFlow(false)
+        override val isEmergencyAlarmActive: StateFlow<Boolean> = _isAlarmActive.asStateFlow()
+
+        override fun startEmergencyAlarm(durationSec: Int, isTest: Boolean): com.loca.app.core.audio.AudioPlaybackResult {
+            _isAlarmActive.value = true
+            val res = com.loca.app.core.audio.AudioPlaybackResult(
+                state = com.loca.app.core.audio.AudioPlaybackState.PLAYING,
+                message = "Mock emergency alarm playing ($durationSec s).",
+                playbackMethodUsed = "MOCK_PLAYER"
+            )
+            _result.value = res
+            return res
+        }
+
+        override fun stopEmergencyAlarm() {
+            _isAlarmActive.value = false
+            _result.value = com.loca.app.core.audio.AudioPlaybackResult(
+                state = com.loca.app.core.audio.AudioPlaybackState.IDLE,
+                message = "Mock emergency alarm stopped."
+            )
+        }
+
+        override fun stopPlayback() {
+            stopEmergencyAlarm()
+        }
+        override fun getDiagnostics(): com.loca.app.core.audio.AudioDiagnosticsInfo {
+            return com.loca.app.core.audio.AudioDiagnosticsInfo(
+                ringerMode = "NORMAL",
+                streamType = "STREAM_NOTIFICATION",
+                currentVolume = 10,
+                maxVolume = 15,
+                isVolumeMuted = false,
+                audioFocusGranted = true,
+                isWiredHeadsetOn = false,
+                isBluetoothA2dpOn = false,
+                isSpeakerphoneOn = true,
+                bundledResourceValid = true
+            )
+        }
+    }
+
+    override val alertVibrator: com.loca.app.core.audio.AlertVibrator = object : com.loca.app.core.audio.AlertVibrator {
+        private var _vibrating = false
+        override val isVibrating: Boolean get() = _vibrating
+        override fun vibrateEmergencyAlarm() { _vibrating = true }
+        override fun vibrateManualTest() { _vibrating = false }
+        override fun cancelVibration() { _vibrating = false }
+    }
+
+    override fun playTestAlertBeep(): com.loca.app.core.audio.AudioPlaybackResult {
+        return alertAudioPlayer.playAlertTone(isTest = true)
+    }
+
     override fun clear() {
         _recentImpactEvents.value = emptyList()
         _activeSafetyCheckEvent.value = null

@@ -27,6 +27,8 @@ data class HomeUiState(
     val selectedMapType: MapType = MapType.NORMAL,
     val selectedMapMode: LocaMapMode = LocaMapMode.NORMAL,
     val isStreetViewOpen: Boolean = false,
+    val streetViewTargetLocation: LatLng? = null,
+    val streetViewTargetTitle: String? = null,
     val isTrafficEnabled: Boolean = false,
     val toastMessage: String? = null,
     val unreadNotificationsCount: Int = 1,

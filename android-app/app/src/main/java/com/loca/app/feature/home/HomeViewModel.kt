@@ -348,10 +348,27 @@ class HomeViewModel(
 
     fun setMapMode(mode: LocaMapMode) {
         if (mode == LocaMapMode.STREET_VIEW) {
+            val currentState = _uiState.value
+            val targetMember = currentState.selectedMember
+            val (targetLoc, title) = when {
+                targetMember != null && targetMember.hasValidLocation -> {
+                    LatLng(targetMember.latitude!!, targetMember.longitude!!) to targetMember.name
+                }
+                currentState.realUserLocation != null -> {
+                    currentState.realUserLocation to "My Location"
+                }
+                currentState.members.any { it.hasValidLocation } -> {
+                    val m = currentState.members.first { it.hasValidLocation }
+                    LatLng(m.latitude!!, m.longitude!!) to m.name
+                }
+                else -> null to null
+            }
             _uiState.update {
                 it.copy(
                     selectedMapMode = LocaMapMode.STREET_VIEW,
                     isStreetViewOpen = true,
+                    streetViewTargetLocation = targetLoc,
+                    streetViewTargetTitle = title,
                     isLayersMenuOpen = false
                 )
             }
@@ -371,18 +388,35 @@ class HomeViewModel(
         }
     }
 
-    fun setMapType(type: MapType) {
-        setMapMode(LocaMapMode.fromMapType(type))
+    fun openStreetViewForMember(member: Member) {
+        if (member.hasValidLocation) {
+            val target = LatLng(member.latitude!!, member.longitude!!)
+            _uiState.update {
+                it.copy(
+                    selectedMember = member,
+                    selectedMapMode = LocaMapMode.STREET_VIEW,
+                    isStreetViewOpen = true,
+                    streetViewTargetLocation = target,
+                    streetViewTargetTitle = member.name,
+                    isMemberDetailOpen = false,
+                    isLayersMenuOpen = false
+                )
+            }
+        } else {
+            showToast("Street View requires a valid GPS fix for ${member.name}")
+        }
     }
 
-    fun setMapType(type: MapTypeOption) {
-        val mapType = when (type) {
-            MapTypeOption.ROADMAP -> MapType.NORMAL
-            MapTypeOption.SATELLITE -> MapType.SATELLITE
-            MapTypeOption.TERRAIN -> MapType.TERRAIN
-            MapTypeOption.HYBRID -> MapType.HYBRID
+    fun openStreetView(location: LatLng, title: String? = null) {
+        _uiState.update {
+            it.copy(
+                selectedMapMode = LocaMapMode.STREET_VIEW,
+                isStreetViewOpen = true,
+                streetViewTargetLocation = location,
+                streetViewTargetTitle = title,
+                isLayersMenuOpen = false
+            )
         }
-        setMapType(mapType)
     }
 
     fun closeStreetView() {
@@ -390,6 +424,8 @@ class HomeViewModel(
         _uiState.update {
             it.copy(
                 isStreetViewOpen = false,
+                streetViewTargetLocation = null,
+                streetViewTargetTitle = null,
                 selectedMapMode = baseMode
             )
         }

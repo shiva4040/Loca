@@ -23,7 +23,8 @@ import com.loca.app.core.design.*
 @Composable
 fun AccidentCountdownDialog(
     countdownRemaining: Int,
-    onImSafeClick: () -> Unit
+    onImSafeClick: () -> Unit,
+    onSendSosNowClick: () -> Unit = {}
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "countdown_pulse")
     val pulseScale by infiniteTransition.animateFloat(
@@ -74,7 +75,7 @@ fun AccidentCountdownDialog(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 Text(
                     text = "Are you okay?",
@@ -88,10 +89,10 @@ fun AccidentCountdownDialog(
                     text = "Emergency alert will be broadcasted to your Circle in",
                     style = MaterialTheme.typography.bodyMedium,
                     color = LocaColors.TextSecondary,
-                    modifier = Modifier.padding(top = 6.dp)
+                    modifier = Modifier.padding(top = 4.dp)
                 )
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
                 // Pulsing Countdown Circle
                 Box(
@@ -113,9 +114,20 @@ fun AccidentCountdownDialog(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(26.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-                // Working I'M SAFE Button
+                // Alarm sounding indicator
+                Text(
+                    text = "🔊 Loud alarm sounding...",
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = Color(0xFFFCA5A5),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                // Primary I'M SAFE — CANCEL ALERT Button
                 Button(
                     onClick = onImSafeClick,
                     modifier = Modifier
@@ -125,11 +137,31 @@ fun AccidentCountdownDialog(
                     colors = ButtonDefaults.buttonColors(containerColor = LocaColors.SafetyGreen)
                 ) {
                     Text(
-                        text = "✓ I'M SAFE",
+                        text = "✓ I'M SAFE — CANCEL ALERT",
                         style = MaterialTheme.typography.titleMedium.copy(
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 17.sp
+                            fontSize = 16.sp
+                        )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Secondary SEND SOS NOW Button
+                OutlinedButton(
+                    onClick = onSendSosNowClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = PillShape,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.EmergencyRed),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = LocaColors.EmergencyRed)
+                ) {
+                    Text(
+                        text = "🚨 SEND SOS NOW",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.Bold
                         )
                     )
                 }

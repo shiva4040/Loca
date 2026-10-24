@@ -74,7 +74,7 @@ class RuleBasedImpactClassifier : ImpactClassifier {
         }
 
         // 3. Phone Drop check (Free-fall preceding impact or tumbling drop with post-event rest)
-        if (freeFall.hasFreeFallEvidence && peakMag >= 18.0f) {
+        if (freeFall.hasFreeFallEvidence && peakMag >= 20.0f) {
             val conf = when {
                 freeFall.durationMs >= 140f && features.postEventStationary -> 0.92f
                 freeFall.durationMs >= 90f -> 0.85f
@@ -91,8 +91,8 @@ class RuleBasedImpactClassifier : ImpactClassifier {
             )
         }
 
-        // 3b. Real-world short drop without full free-fall window (brief microgravity >=45ms followed by impact)
-        if (features.freeFallDurationMs >= 45f && peakMag >= 18.0f) {
+        // 3b. Real-world short drop without full free-fall window (microgravity >=80ms followed by impact >=24 m/s²)
+        if (features.freeFallDurationMs >= 80f && peakMag >= 24.0f) {
             return ClassificationResult(
                 eventType = ImpactEventType.POSSIBLE_PHONE_DROP,
                 severity = if (peakMag >= 38.0f) ImpactSeverity.MODERATE else ImpactSeverity.LOW,
@@ -121,6 +121,21 @@ class RuleBasedImpactClassifier : ImpactClassifier {
                 rawConfidence = 0.65f,
                 primaryReason = "Physical impulse and orientation rotation while in personal movement context, followed by stationary device state.",
                 alternativeHypotheses = listOf("Phone dropped by walking user", "Sudden user sit-down")
+            )
+        }
+
+        // 5b. Single Noisy Sensor Sample Spike Guard (Single isolated glitch without sustained mechanical impulse)
+        // Physical collisions transfer momentum over a finite window (>25ms or RMS energy >= 14 m/s²).
+        // A single spike sample surrounded by stillness is rejected as sensor noise / quantization artifact.
+        val isSingleSampleSpike = features.impulseDurationMs <= 25.0f && features.energyRms < 14.0f &&
+            !freeFall.hasFreeFallEvidence && !context.isVehicleContextConfirmed
+        if (isSingleSampleSpike && peakMag >= 40.0f) {
+            return ClassificationResult(
+                eventType = ImpactEventType.INDETERMINATE,
+                severity = ImpactSeverity.LOW,
+                rawConfidence = 0.20f,
+                primaryReason = "Isolated noisy sensor spike (${peakMag.toInt()} m/s², duration <= 25ms) rejected without physical impulse duration.",
+                alternativeHypotheses = listOf("Sensor driver glitch", "Electrical / quantization noise artifact")
             )
         }
 

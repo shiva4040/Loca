@@ -38,7 +38,8 @@ enum class PipelineStage {
     CLASSIFIER,
     DECISION_ENGINE,
     REPOSITORY,
-    VIEWMODEL_UI
+    VIEWMODEL_UI,
+    AUDIO_ALERT
 }
 
 /**

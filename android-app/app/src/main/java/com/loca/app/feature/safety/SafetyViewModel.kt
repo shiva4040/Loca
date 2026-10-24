@@ -53,8 +53,20 @@ data class SafetyUiState(
     val realSensorTestCountdown: Int = 0,
     val realSensorTestResult: com.loca.app.core.sensor.PhoneImpactSensorEngine.RealSensorTestResult? = null,
     val pipelineTraces: List<com.loca.app.core.diagnostics.PipelineTraceEntry> = emptyList(),
-    val generatedReportText: String? = null
-)
+    val generatedReportText: String? = null,
+    val audioDiagnostics: com.loca.app.core.audio.AudioDiagnosticsInfo? = null,
+    val audioPlaybackResult: com.loca.app.core.audio.AudioPlaybackResult? = null,
+    val isTestingAudio: Boolean = false,
+    val countdownDurationSec: Int = 15,
+    val isTestingEmergencyAlarm: Boolean = false
+) {
+    val monitoringStatus: String
+        get() = when {
+            !accidentProtectionActive || !isImpactMonitoring -> "STOPPED"
+            capabilityReport?.isDegraded == true || impactMonitoringState == ImpactMonitoringState.DEGRADED -> "DEGRADED"
+            else -> "ACTIVE"
+        }
+}
 
 class SafetyViewModel(
     private val safetyRepository: SafetyRepository = LocaApplication.instance.safetyRepository,
@@ -122,12 +134,50 @@ class SafetyViewModel(
                 _uiState.update { it.copy(pipelineTraces = traces) }
             }
         }
+        viewModelScope.launch {
+            impactRepository.alertAudioPlayer.lastPlaybackResult.collect { result ->
+                _uiState.update { it.copy(audioPlaybackResult = result) }
+            }
+        }
 
         viewModelScope.launch {
             safetyRepository.refreshSafetyScore()
             impactRepository.syncPendingEvents()
             initLabTests()
+            refreshAudioDiagnostics()
+            val initialSec = try {
+                LocaApplication.instance.locaPreferences.emergencyCountdownDurationSec
+            } catch (_: Throwable) { 15 }
+            _uiState.update { it.copy(countdownDurationSec = initialSec) }
         }
+    }
+
+    fun setCountdownDuration(seconds: Int) {
+        val clamped = seconds.coerceIn(5, 60)
+        try {
+            LocaApplication.instance.locaPreferences.emergencyCountdownDurationSec = clamped
+        } catch (_: Throwable) {}
+        _uiState.update { it.copy(countdownDurationSec = clamped) }
+    }
+
+    fun testEmergencyAlarm(durationSec: Int = 4) {
+        _uiState.update { it.copy(isTestingEmergencyAlarm = true) }
+        viewModelScope.launch {
+            try {
+                val res = impactRepository.alertAudioPlayer.startEmergencyAlarm(durationSec, isTest = true)
+                _uiState.update { it.copy(audioPlaybackResult = res) }
+                kotlinx.coroutines.delay((durationSec * 1000L) + 500L)
+            } finally {
+                _uiState.update { it.copy(isTestingEmergencyAlarm = false) }
+                refreshAudioDiagnostics()
+            }
+        }
+    }
+
+    fun stopEmergencyAlarm() {
+        impactRepository.alertAudioPlayer.stopEmergencyAlarm()
+        _uiState.update { it.copy(isTestingEmergencyAlarm = false) }
+        refreshAudioDiagnostics()
     }
 
     private fun initLabTests() {
@@ -344,6 +394,26 @@ class SafetyViewModel(
         }
     }
 
+    fun testAlertBeep() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isTestingAudio = true) }
+            val result = impactRepository.playTestAlertBeep()
+            val diag = impactRepository.alertAudioPlayer.getDiagnostics()
+            _uiState.update {
+                it.copy(
+                    isTestingAudio = false,
+                    audioPlaybackResult = result,
+                    audioDiagnostics = diag
+                )
+            }
+        }
+    }
+
+    fun refreshAudioDiagnostics() {
+        val diag = impactRepository.alertAudioPlayer.getDiagnostics()
+        _uiState.update { it.copy(audioDiagnostics = diag) }
+    }
+
     fun deleteImpactEvent(eventId: String) {
         viewModelScope.launch {
             impactRepository.deleteEvent(eventId)
@@ -443,6 +513,26 @@ class SafetyViewModel(
                 sb.appendLine("[${idx + 1}] $dt | ${evt.eventType} | Peak: ${"%.1f".format(evt.peakAcceleration)} m/s² | Source: ${evt.source}")
                 sb.appendLine("    Severity: ${evt.severity} | Conf: ${"%.2f".format(evt.confidenceScore)} | Safe Response: ${evt.userResponse ?: "None"}")
                 sb.appendLine("    Reason: ${evt.primaryReason}")
+            }
+        }
+        sb.appendLine()
+        sb.appendLine("--------------------------------------------------------------------------------")
+        sb.appendLine("5. AUDIO ALERT SUBSYSTEM & TEST BEEP STATUS")
+        sb.appendLine("--------------------------------------------------------------------------------")
+        val audioDiag = state.audioDiagnostics
+        val lastAudio = state.audioPlaybackResult
+        if (audioDiag == null) {
+            sb.appendLine("Audio diagnostics not loaded.")
+        } else {
+            sb.appendLine("Ringer Mode           : ${audioDiag.ringerMode}")
+            sb.appendLine("Stream Volume         : ${audioDiag.currentVolume} / ${audioDiag.maxVolume} (${if (audioDiag.isVolumeMuted) "MUTED" else "AUDIBLE"})")
+            sb.appendLine("Bundled Beep Resource : ${if (audioDiag.bundledResourceValid) "VALID (loca_alert_beep.wav)" else "INVALID / MISSING"}")
+            sb.appendLine("Headset / BT Status   : Wired=${audioDiag.isWiredHeadsetOn}, BT-A2DP=${audioDiag.isBluetoothA2dpOn}, Speaker=${audioDiag.isSpeakerphoneOn}")
+            sb.appendLine("Last Playback State   : ${lastAudio?.state ?: "IDLE"}")
+            sb.appendLine("Last Playback Method  : ${lastAudio?.playbackMethodUsed ?: "NONE"}")
+            sb.appendLine("Last Playback Message : ${lastAudio?.message ?: "None"}")
+            if (lastAudio?.errorDetails != null) {
+                sb.appendLine("Last Audio Error      : ${lastAudio.errorDetails}")
             }
         }
         sb.appendLine()

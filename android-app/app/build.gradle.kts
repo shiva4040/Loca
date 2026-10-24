@@ -35,7 +35,8 @@ android {
         }
 
         // Google Maps API key configuration
-        val mapsApiKey = project.findProperty("GOOGLE_MAPS_API_KEY") as String? ?: ""
+        val mapsApiKey = (localProperties.getProperty("GOOGLE_MAPS_API_KEY")
+            ?: project.findProperty("GOOGLE_MAPS_API_KEY") as String?) ?: ""
         manifestPlaceholders["GOOGLE_MAPS_API_KEY"] = mapsApiKey
     }
 

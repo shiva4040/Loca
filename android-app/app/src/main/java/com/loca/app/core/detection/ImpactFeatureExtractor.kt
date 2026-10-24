@@ -37,7 +37,7 @@ data class ExtractedImpactFeatures(
  */
 class ImpactFeatureExtractor(
     private val candidateThresholdMs2: Float = 20f,
-    private val freeFallThresholdMs2: Float = 5.8f
+    private val freeFallThresholdMs2: Float = 3.2f // <0.33g true near-weightlessness free-fall window
 ) {
     fun extractFeatures(
         samples: List<SensorSample>,
