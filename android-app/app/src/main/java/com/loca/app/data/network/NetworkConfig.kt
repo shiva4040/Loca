@@ -6,7 +6,7 @@ object NetworkConfig {
      * When set, the app connects directly to Render via secure HTTPS and WSS (WebSockets).
      * Leave empty ("") to use local LAN / emulator auto-discovery.
      */
-    const val CLOUD_BASE_URL: String = ""
+    const val CLOUD_BASE_URL: String = "https://loca-backend-hkhk.onrender.com"
 
     const val PORT = 4000
 
