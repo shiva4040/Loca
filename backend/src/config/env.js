@@ -47,5 +47,9 @@ export const config = {
       return process.env.JWT_REFRESH_EXPIRES_IN || '30d';
     },
   },
+  turso: {
+    databaseUrl: process.env.TURSO_DATABASE_URL || '',
+    authToken: process.env.TURSO_AUTH_TOKEN || '',
+  },
   corsOrigin: process.env.CORS_ORIGIN || '*',
 };
