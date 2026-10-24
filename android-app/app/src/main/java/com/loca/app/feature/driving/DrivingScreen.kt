@@ -28,6 +28,8 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.*
 import com.loca.app.core.design.*
 import com.loca.app.data.model.*
+import com.loca.app.feature.home.Life360FloatingIconButton
+import com.loca.app.feature.home.getMemberAvatarColor
 
 @Composable
 fun DrivingScreen(
@@ -42,7 +44,7 @@ fun DrivingScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(LocaColors.BackgroundDark)
+            .background(Color(0xFFF8FAFC))
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -51,75 +53,55 @@ fun DrivingScreen(
                 .fillMaxSize()
                 .padding(horizontal = 20.dp)
         ) {
-            // 1. TOP BAR WITH MEMBER PROFILE HEADER
+            // 1. TOP BAR WITH LIFE360 WEEKLY DRIVING REPORT TITLE
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 10.dp),
+                    .padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    GlassIconButton(
+                    Life360FloatingIconButton(
                         icon = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
                         onClick = onNavigateBack,
-                        size = 40.dp,
-                        iconSize = 18.dp
+                        size = 38.dp
                     )
                     Spacer(modifier = Modifier.width(12.dp))
 
-                    // Member Avatar Circle
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .background(if (member?.isCurrentUser == true) LocaColors.PrimaryBlue else Color(0xFF2563EB)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = member?.initials ?: "ME",
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(10.dp))
-
                     Column {
                         Text(
-                            text = member?.name ?: "Driver Profile",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = LocaColors.TextPrimary
+                            text = "Weekly Driving Report",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = LocaColors.TextDark,
+                                fontSize = 20.sp
+                            )
                         )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            val badgeText = when (member?.locationState) {
-                                LocationState.LIVE -> "LIVE"
-                                LocationState.LAST_KNOWN -> "LAST KNOWN"
-                                else -> "OFFLINE"
-                            }
-                            val badgeColor = when (member?.locationState) {
-                                LocationState.LIVE -> LocaColors.SafetyGreen
-                                LocationState.LAST_KNOWN -> LocaColors.WarningAmber
-                                else -> LocaColors.TextTertiary
-                            }
-                            StatusBadge(
-                                text = badgeText,
-                                dotColor = badgeColor,
-                                backgroundColor = badgeColor.copy(alpha = 0.15f),
-                                borderColor = badgeColor.copy(alpha = 0.4f),
-                                textColor = badgeColor
+                        Text(
+                            text = "${member?.name ?: "Family"} · Circle Driving Habits",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = LocaColors.TextDarkSecondary
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "· ${member?.lastUpdatedText ?: "No location reported"}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = LocaColors.TextSecondary,
-                                maxLines = 1
-                            )
-                        }
+                        )
                     }
+                }
+
+                // Member Avatar Badge
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(if (member != null) getMemberAvatarColor(member) else LocaColors.Life360Purple),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = member?.initials ?: "ME",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp
+                    )
                 }
             }
 
@@ -425,12 +407,10 @@ private fun WeeklyReportCard(
     onPrevWeek: () -> Unit,
     onNextWeek: () -> Unit
 ) {
-    GlassSurface(
+    NeuCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = GlassCardShape,
-        backgroundColor = Color(0xD9162038),
-        borderColor = LocaColors.PrimaryBlue.copy(alpha = 0.6f),
-        borderWidth = 1.2.dp
+        shape = RoundedCornerShape(20.dp),
+        elevation = 5.dp
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             // Header with week switcher
@@ -442,31 +422,31 @@ private fun WeeklyReportCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
-                            .clip(PillShape)
-                            .background(Color(0x333B82F6)),
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFEDE9FE)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.Assessment, contentDescription = null, tint = LocaColors.PrimaryBlue, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Assessment, contentDescription = null, tint = LocaColors.Life360Purple, modifier = Modifier.size(18.dp))
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "WEEKLY DRIVE REPORT",
+                        text = "WEEKLY SUMMARY",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp),
-                        color = LocaColors.TextPrimary
+                        color = LocaColors.TextDark
                     )
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onPrevWeek, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Rounded.ChevronLeft, contentDescription = "Earlier Week", tint = LocaColors.TextSecondary)
+                        Icon(Icons.Rounded.ChevronLeft, contentDescription = "Earlier Week", tint = LocaColors.TextDarkSecondary)
                     }
                     Text(
                         text = if (weekOffset == 0) "This Week" else "$weekOffset wks ago",
-                        style = MaterialTheme.typography.labelSmall.copy(color = LocaColors.PrimaryBlueHover, fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.labelSmall.copy(color = LocaColors.Life360Purple, fontWeight = FontWeight.Bold)
                     )
                     IconButton(onClick = onNextWeek, enabled = weekOffset > 0, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Rounded.ChevronRight, contentDescription = "Later Week", tint = if (weekOffset > 0) LocaColors.TextSecondary else LocaColors.TextTertiary)
+                        Icon(Icons.Rounded.ChevronRight, contentDescription = "Later Week", tint = if (weekOffset > 0) LocaColors.TextDarkSecondary else Color(0xFFD1D5DB))
                     }
                 }
             }
@@ -482,14 +462,15 @@ private fun WeeklyReportCard(
                 ) {
                     Text(
                         text = "Insufficient Driving Data",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = LocaColors.TextPrimary
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = LocaColors.TextDark
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Complete trips with GPS active to calculate weekly distance, averages, and safety scores.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = LocaColors.TextSecondary
+                        color = LocaColors.TextDarkSecondary,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
                 }
             } else {
@@ -499,40 +480,40 @@ private fun WeeklyReportCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column {
-                        Text(text = "DISTANCE", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextTertiary)
+                        Text(text = "DISTANCE", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextDarkSecondary)
                         Text(
                             text = "${report.totalDistanceKm} km",
-                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                            color = LocaColors.TextPrimary
+                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold),
+                            color = LocaColors.TextDark
                         )
                     }
                     Column {
-                        Text(text = "DURATION", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextTertiary)
+                        Text(text = "DURATION", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextDarkSecondary)
                         Text(
                             text = "${report.totalDurationMinutes} min",
-                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                            color = LocaColors.TextPrimary
+                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold),
+                            color = LocaColors.TextDark
                         )
                     }
                     Column {
-                        Text(text = "TRIPS", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextTertiary)
+                        Text(text = "TRIPS", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextDarkSecondary)
                         Text(
                             text = "${report.tripCount}",
-                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                            color = LocaColors.TextPrimary
+                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold),
+                            color = LocaColors.TextDark
                         )
                     }
                     Column {
-                        Text(text = "SCORE", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextTertiary)
+                        Text(text = "SCORE", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextDarkSecondary)
                         Text(
                             text = "${report.safetyScore ?: "--"}",
-                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold),
-                            color = LocaColors.SafetyGreenLight
+                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold),
+                            color = LocaColors.SafetyGreen
                         )
                     }
                 }
 
-                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = LocaColors.GlassBorder)
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = Color(0xFFF3F4F6))
 
                 // Comparison delta pill
                 Row(
@@ -544,40 +525,14 @@ private fun WeeklyReportCard(
                     val deltaText = if (distDelta >= 0) "+${distDelta} km vs last week" else "${distDelta} km vs last week"
                     Text(
                         text = deltaText,
-                        style = MaterialTheme.typography.labelSmall.copy(color = LocaColors.PrimaryBlueHover, fontWeight = FontWeight.SemiBold)
+                        style = MaterialTheme.typography.labelSmall.copy(color = LocaColors.Life360Purple, fontWeight = FontWeight.SemiBold)
                     )
 
                     Text(
                         text = "⚡${report.speedingCount}  🚀${report.harshAccelerationCount}  🛑${report.harshBrakingCount}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = LocaColors.TextSecondary
+                        color = LocaColors.TextDarkSecondary
                     )
-                }
-
-                // Daily Activity Mini Chart
-                if (report.trends.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Bottom
-                    ) {
-                        val maxDist = report.trends.maxOfOrNull { it.distanceKm }?.coerceAtLeast(1f) ?: 1f
-                        report.trends.forEach { tr ->
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                val barHeight = (tr.distanceKm / maxDist * 32).coerceIn(4f, 32f).dp
-                                Box(
-                                    modifier = Modifier
-                                        .width(16.dp)
-                                        .height(barHeight)
-                                        .clip(RoundedCornerShape(3.dp))
-                                        .background(if (tr.trips > 0) LocaColors.PrimaryBlue else Color(0x33FFFFFF))
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(tr.day, fontSize = 9.sp, color = LocaColors.TextTertiary)
-                            }
-                        }
-                    }
                 }
             }
         }
@@ -594,54 +549,54 @@ private fun DrivingSafetyCard(
     isUnavailable: Boolean = false,
     onClick: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(LocaShapes.medium)
-            .background(LocaColors.GlassSurfaceCard)
-            .border(1.dp, LocaColors.GlassBorder, LocaShapes.medium)
-            .clickable(onClick = onClick)
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+    NeuCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        elevation = 4.dp,
+        onClick = onClick
     ) {
         Row(
-            modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(text = icon, fontSize = 24.sp)
-            Spacer(modifier = Modifier.width(14.dp))
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = LocaColors.TextPrimary
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isUnavailable) LocaColors.TextTertiary else LocaColors.TextSecondary
-                )
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(text = icon, fontSize = 22.sp)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = LocaColors.TextDark
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocaColors.TextDarkSecondary
+                    )
+                }
             }
-        }
 
-        if (isUnavailable) {
-            StatusBadge(
-                text = "N/A",
-                dotColor = LocaColors.TextTertiary,
-                backgroundColor = Color(0x22FFFFFF),
-                borderColor = LocaColors.GlassBorder,
-                textColor = LocaColors.TextSecondary
-            )
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            if (isUnavailable) {
                 Text(
-                    text = "$count",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = statusColor
+                    text = "N/A",
+                    style = MaterialTheme.typography.labelSmall.copy(color = LocaColors.TextDarkSecondary, fontWeight = FontWeight.Bold)
                 )
-                Spacer(modifier = Modifier.width(6.dp))
-                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = LocaColors.TextTertiary, modifier = Modifier.size(18.dp))
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "$count",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = statusColor
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = Color(0xFFA1A1AA), modifier = Modifier.size(18.dp))
+                }
             }
         }
     }
@@ -652,12 +607,11 @@ private fun TripRouteCard(
     trip: Trip,
     onClick: () -> Unit
 ) {
-    GlassSurface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = LocaShapes.medium,
-        backgroundColor = LocaColors.GlassSurfaceCard
+    NeuCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        elevation = 4.dp,
+        onClick = onClick
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
@@ -666,16 +620,16 @@ private fun TripRouteCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text(trip.title, style = MaterialTheme.typography.titleMedium, color = LocaColors.TextPrimary)
-                    Text("${trip.startTime} · ${trip.duration}", style = MaterialTheme.typography.bodySmall, color = LocaColors.TextSecondary)
+                    Text(trip.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
+                    Text("${trip.startTime} · ${trip.duration}", style = MaterialTheme.typography.bodySmall, color = LocaColors.TextDarkSecondary)
                 }
 
                 StatusBadge(
                     text = "Score ${trip.safetyScore}",
                     dotColor = LocaColors.SafetyGreen,
-                    backgroundColor = Color(0x2610B981),
-                    borderColor = Color(0x4D10B981),
-                    textColor = LocaColors.SafetyGreenLight
+                    backgroundColor = Color(0xFFDCFCE7),
+                    borderColor = Color(0xFF86EFAC),
+                    textColor = Color(0xFF16A34A)
                 )
             }
 
@@ -705,7 +659,7 @@ private fun TripRouteCard(
                             zoomGesturesEnabled = false
                         )
                     ) {
-                        Polyline(points = pts, color = LocaColors.PrimaryBlue, width = 8f)
+                        Polyline(points = pts, color = LocaColors.Life360Purple, width = 8f)
                         Marker(state = rememberMarkerState(position = LatLng(start.latitude, start.longitude)), title = "Start")
                         Marker(state = rememberMarkerState(position = LatLng(end.latitude, end.longitude)), title = "End")
                     }
@@ -717,9 +671,9 @@ private fun TripRouteCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(text = "Distance: ${trip.distance}", style = MaterialTheme.typography.bodySmall, color = LocaColors.TextSecondary)
-                Text(text = "Avg: ${trip.avgSpeedKmh} km/h", style = MaterialTheme.typography.bodySmall, color = LocaColors.TextSecondary)
-                Text(text = "Max: ${trip.maxSpeedKmh} km/h", style = MaterialTheme.typography.bodySmall, color = LocaColors.WarningAmberLight)
+                Text(text = "Distance: ${trip.distance}", style = MaterialTheme.typography.bodySmall, color = LocaColors.TextDarkSecondary)
+                Text(text = "Avg: ${trip.avgSpeedKmh} km/h", style = MaterialTheme.typography.bodySmall, color = LocaColors.TextDarkSecondary)
+                Text(text = "Max: ${trip.maxSpeedKmh} km/h", style = MaterialTheme.typography.bodySmall, color = LocaColors.WarningAmber)
             }
         }
     }

@@ -99,6 +99,21 @@ class LocaNetworkService(
     }
 
     suspend fun probeReachableHost() {
+        if (NetworkConfig.isCloud) {
+            try {
+                val testUrl = "${NetworkConfig.CLOUD_BASE_URL.trimEnd('/')}/health"
+                val request = Request.Builder().url(testUrl).build()
+                val response = httpClient.newCall(request).execute()
+                if (response.isSuccessful) {
+                    Log.i(TAG, "Reachable cloud backend verified at: ${NetworkConfig.CLOUD_BASE_URL}")
+                }
+                response.close()
+            } catch (e: Exception) {
+                Log.w(TAG, "Cloud backend ping note: ${e.message}")
+            }
+            return
+        }
+
         for (host in NetworkConfig.CANDIDATE_HOSTS) {
             try {
                 val testUrl = "http://$host:${NetworkConfig.PORT}/health"

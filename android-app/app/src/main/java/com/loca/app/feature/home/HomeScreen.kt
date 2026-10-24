@@ -8,11 +8,21 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -20,6 +30,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -92,6 +105,21 @@ fun HomeScreen(
     DisposableEffect(hasLocationPermission) {
         if (hasLocationPermission) {
             com.loca.app.core.location.LocaLocationService.start(context)
+            RealLocationHelper.requestRealLocation(
+                context = context,
+                onLocationReceived = { realLatLng ->
+                    viewModel.updateRealLocation(realLatLng)
+                    if (!hasCenteredInitially) {
+                        hasCenteredInitially = true
+                        coroutineScope.launch {
+                            cameraPositionState.animate(
+                                CameraUpdateFactory.newLatLngZoom(realLatLng, 16f)
+                            )
+                        }
+                    }
+                },
+                onUnavailable = {}
+            )
         }
         onDispose {}
     }
@@ -167,12 +195,12 @@ fun HomeScreen(
         }
     }
 
-    // Map Properties - Single source of truth from ViewModel (isMyLocationEnabled = false to prevent duplicate native blue circle)
-    val googleMapProperties = remember(uiState.selectedMapType, uiState.isTrafficEnabled) {
+    // Map Properties - Single source of truth from ViewModel
+    val googleMapProperties = remember(uiState.selectedMapType, uiState.isTrafficEnabled, hasLocationPermission) {
         MapProperties(
             mapType = uiState.selectedMapType,
             isTrafficEnabled = uiState.isTrafficEnabled,
-            isMyLocationEnabled = false
+            isMyLocationEnabled = hasLocationPermission
         )
     }
 
@@ -262,6 +290,49 @@ fun HomeScreen(
                 }
             }
 
+            // Current user fallback pin when not part of any selected circle cluster
+            val currentUserInMembers = uiState.members.any { it.isCurrentUser }
+            val realLoc = uiState.realUserLocation
+            if (!currentUserInMembers && realLoc != null) {
+                val userMarkerState = rememberMarkerState(key = "current_user_pin", position = realLoc)
+                LaunchedEffect(realLoc) {
+                    userMarkerState.position = realLoc
+                }
+                MarkerComposable(
+                    keys = arrayOf("current_user_pin", realLoc.latitude, realLoc.longitude),
+                    state = userMarkerState,
+                    anchor = androidx.compose.ui.geometry.Offset(0.5f, 1.0f),
+                    zIndex = 15f
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        FloatingSpeechBubbleLabel(
+                            title = "You",
+                            subtitle = "Current Location",
+                            activity = com.loca.app.data.model.ActivityState.STATIONARY,
+                            hasPlace = false,
+                            isEmergency = false
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(LocaColors.PrimaryBlue)
+                                .border(2.dp, Color.White, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Person,
+                                contentDescription = "You",
+                                tint = Color.White,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+            }
 
             // Geofence Circles & Markers for Saved Places / Bubbles
             uiState.places.forEach { place ->
@@ -288,101 +359,44 @@ fun HomeScreen(
             }
         }
 
-        // 2. TOP FLOATING GLASS BAR
+        // 2. TOP FLOATING LIFE360 BAR
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
+                .zIndex(10f)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top Left: Server Connection Indicator Pill
-            Row(
-                modifier = Modifier
-                    .clip(PillShape)
-                    .background(LocaColors.GlassSurfaceDark)
-                    .border(1.dp, LocaColors.GlassBorder, PillShape)
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                val connDotColor = when (uiState.serverConnectionState) {
-                    com.loca.app.data.model.ServerConnectionState.CONNECTED -> LocaColors.SafetyGreen
-                    com.loca.app.data.model.ServerConnectionState.RECONNECTING -> LocaColors.WarningAmber
-                    com.loca.app.data.model.ServerConnectionState.DISCONNECTED -> LocaColors.EmergencyRed
-                }
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(connDotColor)
-                )
-                Spacer(modifier = Modifier.width(7.dp))
-                val connText = when (uiState.serverConnectionState) {
-                    com.loca.app.data.model.ServerConnectionState.CONNECTED -> "Live Sync"
-                    com.loca.app.data.model.ServerConnectionState.RECONNECTING -> "Reconnecting..."
-                    com.loca.app.data.model.ServerConnectionState.DISCONNECTED -> "Offline"
-                }
-                Text(
-                    text = connText,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        color = LocaColors.TextPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp
-                    )
-                )
-            }
+            // Top Left: Life360 Settings Button
+            Life360FloatingIconButton(
+                icon = Icons.Rounded.Settings,
+                contentDescription = "Settings",
+                onClick = onNavigateToSettings
+            )
 
             // Top Center: Floating Circle Selector Pill
-            Row(
-                modifier = Modifier
-                    .clip(PillShape)
-                    .background(LocaColors.GlassSurfaceDark)
-                    .border(1.dp, LocaColors.GlassBorder, PillShape)
-                    .clickable { viewModel.setCircleSelectorOpen(true) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(LocaColors.SafetyGreen)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = uiState.currentCircle?.name ?: "Home Circle",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        color = LocaColors.TextPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 13.sp
-                    )
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = LocaColors.TextSecondary,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
+            NeuPill(
+                text = uiState.currentCircle?.name ?: "Family",
+                dotColor = LocaColors.SafetyGreen,
+                trailingIcon = Icons.Rounded.KeyboardArrowDown,
+                onClick = { viewModel.setCircleSelectorOpen(true) },
+                elevation = 5.dp
+            )
 
-            // Top Right: Places, Notifications & Settings
+            // Top Right: Places & Notifications
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GlassIconButton(
+                Life360FloatingIconButton(
                     icon = Icons.Rounded.Place,
                     contentDescription = "Saved Places",
-                    size = 40.dp,
-                    iconSize = 18.dp,
                     onClick = onNavigateToPlaces
                 )
 
                 Box {
-                    GlassIconButton(
+                    Life360FloatingIconButton(
                         icon = Icons.Rounded.Notifications,
                         contentDescription = "Notifications",
-                        size = 40.dp,
-                        iconSize = 18.dp,
                         onClick = onNavigateToNotifications
                     )
                     if (uiState.unreadNotificationsCount > 0) {
@@ -403,14 +417,6 @@ fun HomeScreen(
                         }
                     }
                 }
-
-                GlassIconButton(
-                    icon = Icons.Rounded.Settings,
-                    contentDescription = "Settings",
-                    size = 40.dp,
-                    iconSize = 18.dp,
-                    onClick = onNavigateToSettings
-                )
             }
         }
 
@@ -463,6 +469,7 @@ fun HomeScreen(
         }
 
         // 3. TOP EMERGENCY ACTIVE BANNER (When SOS / Accident active)
+        // 3. TOP EMERGENCY ACTIVE BANNER
         AnimatedVisibility(
             visible = uiState.emergencyStatus == EmergencyStatus.ACTIVE && uiState.activeEmergencyEvent != null,
             enter = slideInVertically() + fadeIn(),
@@ -470,64 +477,70 @@ fun HomeScreen(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
-                .padding(top = 65.dp, start = 16.dp, end = 16.dp)
+                .padding(top = 62.dp, start = 16.dp, end = 16.dp)
+                .zIndex(9f)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(GlassCardShape)
-                    .background(LocaColors.EmergencyRed)
-                    .border(1.dp, Color(0x66FECACA), GlassCardShape)
-                    .padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = LocaColors.EmergencyRed,
+                shadowElevation = 6.dp
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Rounded.Warning,
-                        contentDescription = "Emergency",
-                        tint = Color.White,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = "EMERGENCY ACTIVE",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold
-                            )
-                        )
-                        Text(
-                            text = "${uiState.activeEmergencyEvent?.initiatedBy} triggered SOS · ${uiState.activeEmergencyEvent?.location}",
-                            style = MaterialTheme.typography.bodyMedium.copy(color = Color(0xFFFEE2E2))
-                        )
-                    }
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = {
-                            val curUser = uiState.members.find { it.isCurrentUser }
-                            if (curUser?.hasValidLocation == true) {
-                                coroutineScope.launch {
-                                    cameraPositionState.animate(CameraUpdateFactory.newLatLngZoom(LatLng(curUser.latitude!!, curUser.longitude!!), 16f))
-                                }
-                            }
-                        },
-
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0x40FFFFFF)),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("View", color = Color.White, fontSize = 12.sp)
+                        Icon(
+                            imageVector = Icons.Rounded.Warning,
+                            contentDescription = "Emergency",
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = "EMERGENCY ACTIVE",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp
+                                )
+                            )
+                            Text(
+                                text = "${uiState.activeEmergencyEvent?.initiatedBy ?: "Member"} triggered SOS",
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    color = Color(0xFFFEE2E2),
+                                    fontSize = 11.sp
+                                ),
+                                maxLines = 1
+                            )
+                        }
                     }
+
+                    Spacer(modifier = Modifier.width(8.dp))
 
                     Button(
                         onClick = { viewModel.resolveEmergency() },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.White),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.White,
+                            contentColor = LocaColors.EmergencyRed
+                        ),
+                        shape = PillShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                        modifier = Modifier.height(34.dp)
                     ) {
-                        Text("Resolve", color = LocaColors.EmergencyRed, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(
+                            text = "I'm Safe",
+                            color = LocaColors.EmergencyRed,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
                     }
                 }
             }
@@ -738,51 +751,301 @@ fun HomeScreen(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .navigationBarsPadding()
-                .padding(start = 16.dp, bottom = 95.dp)
+                .padding(start = 16.dp, bottom = 180.dp)
         )
 
-        // 5b. FLOATING MEMBER LIST PILL (Bottom Center)
-        val liveCount = uiState.members.count { it.locationState == com.loca.app.data.model.LocationState.LIVE }
+        // 5b. PERSISTENT SWIPEABLE LIFE360 BOTTOM SHEET
+        val isSheetExpanded = uiState.isMemberListSheetOpen
+        val animatedSheetHeight by animateDpAsState(
+            targetValue = if (isSheetExpanded) 520.dp else 165.dp,
+            animationSpec = spring(
+                dampingRatio = 0.82f,
+                stiffness = Spring.StiffnessMediumLow
+            ),
+            label = "bottomSheetHeight"
+        )
+
+        // Dim scrim over map when bottom sheet is expanded (tap outside to collapse)
+        if (isSheetExpanded) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x33000000))
+                    .zIndex(15f)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { viewModel.setMemberListSheetOpen(false) }
+            )
+        }
+
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(bottom = 95.dp)
+                .zIndex(20f)
+                .padding(bottom = 56.dp)
         ) {
-            GlassSurface(
+            var dragAccumulator by remember { mutableFloatStateOf(0f) }
+            var selectedCategory by remember { mutableStateOf("Members") }
+
+            Surface(
                 modifier = Modifier
-                    .clip(PillShape)
-                    .clickable { viewModel.setMemberListSheetOpen(true) },
-                shape = PillShape,
-                backgroundColor = LocaColors.GlassSurfaceDark,
-                borderColor = LocaColors.GlassBorderLight,
-                elevation = 6.dp
+                    .fillMaxWidth()
+                    .height(animatedSheetHeight)
+                    .shadow(
+                        elevation = 16.dp,
+                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                        ambientColor = NeuColors.ShadowDarkSoft,
+                        spotColor = NeuColors.ShadowDark
+                    )
+                    .pointerInput(isSheetExpanded) {
+                        detectVerticalDragGestures(
+                            onDragStart = { dragAccumulator = 0f },
+                            onDragEnd = {
+                                if (dragAccumulator < -25f) {
+                                    viewModel.setMemberListSheetOpen(true)
+                                } else if (dragAccumulator > 25f) {
+                                    viewModel.setMemberListSheetOpen(false)
+                                }
+                                dragAccumulator = 0f
+                            },
+                            onDragCancel = { dragAccumulator = 0f },
+                            onVerticalDrag = { change, dragAmount ->
+                                dragAccumulator += dragAmount
+                                if (dragAccumulator < -50f && !isSheetExpanded) {
+                                    viewModel.setMemberListSheetOpen(true)
+                                } else if (dragAccumulator > 50f && isSheetExpanded) {
+                                    viewModel.setMemberListSheetOpen(false)
+                                }
+                            }
+                        )
+                    },
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                color = Color(0xFFFBFDFF),
+                border = skeuoBevelBorder(width = 1.2.dp, lightColor = Color.White, darkColor = Color(0x3564748B))
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    // 1. Tactile Inset Drag Groove (Tap to toggle expand/collapse)
                     Box(
                         modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(if (liveCount > 0) LocaColors.SafetyGreen else LocaColors.TextTertiary)
+                            .padding(vertical = 4.dp)
+                            .width(42.dp)
+                            .height(5.dp)
+                            .clip(PillShape)
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color(0xFFCBD5E1), Color(0xFFF1F5F9))
+                                )
+                            )
+                            .border(
+                                BorderStroke(0.6.dp, Color(0x5594A3B8)),
+                                PillShape
+                            )
+                            .clickable { viewModel.setMemberListSheetOpen(!isSheetExpanded) }
                     )
-                    Text(
-                        text = "Members (${uiState.members.size})" + if (liveCount > 0) " · $liveCount Live" else "",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            color = LocaColors.TextPrimary,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 13.sp
-                        )
-                    )
-                    Icon(
-                        imageVector = Icons.Rounded.KeyboardArrowUp,
-                        contentDescription = "Expand Members",
-                        tint = LocaColors.TextSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    // 2. Life360 Tactile Category Pills (Members, Pets, Keys, Luggage)
+                    val categories = listOf("Members", "Pets", "Keys", "Luggage")
+                    androidx.compose.foundation.lazy.LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        items(categories) { category ->
+                            val isSelected = selectedCategory == category
+                            val (pillBg, pillBorder, pillShadow, contentColor) = if (isSelected) {
+                                Quad(
+                                    Brush.verticalGradient(listOf(NeuColors.PurpleTop, NeuColors.PurpleMid, NeuColors.PurpleBottom)),
+                                    BorderStroke(1.dp, Color(0x88DDD6FE)),
+                                    NeuColors.PurpleShadow,
+                                    Color.White
+                                )
+                            } else {
+                                Quad(
+                                    neuConvexBrush(),
+                                    skeuoBevelBorder(width = 0.8.dp),
+                                    NeuColors.ShadowDarkSoft,
+                                    Color(0xFF374151)
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier
+                                    .shadow(
+                                        elevation = if (isSelected) 4.dp else 2.dp,
+                                        shape = PillShape,
+                                        ambientColor = pillShadow,
+                                        spotColor = pillShadow
+                                    )
+                                    .clip(PillShape)
+                                    .background(pillBg)
+                                    .border(pillBorder, PillShape)
+                                    .clickable { selectedCategory = category }
+                                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = when (category) {
+                                        "Members" -> Icons.Rounded.People
+                                        "Pets" -> Icons.Rounded.Pets
+                                        "Keys" -> Icons.Rounded.VpnKey
+                                        else -> Icons.Rounded.Luggage
+                                    },
+                                    contentDescription = null,
+                                    tint = contentColor,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = if (category == "Members") "Members (${uiState.members.size})" else category,
+                                    color = contentColor,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // 3. Card Content: Collapsed Peek vs Expanded Full List
+                    if (!isSheetExpanded) {
+                        // COLLAPSED PEEK VIEW: Preview top member or CTA to create circle
+                        val previewMember = uiState.members.firstOrNull { it.isCurrentUser } ?: uiState.members.firstOrNull()
+                        if (previewMember != null) {
+                            Life360MemberRowItem(
+                                member = previewMember,
+                                onClick = {
+                                    viewModel.setMemberListSheetOpen(true)
+                                }
+                            )
+                        } else {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(LocaColors.Life360PurpleLight)
+                                    .clickable { viewModel.setCreateCircleDialogOpen(true) }
+                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.AddCircleOutline,
+                                        contentDescription = null,
+                                        tint = LocaColors.Life360Purple,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Text(
+                                        "Create or join your family circle",
+                                        color = LocaColors.Life360PurpleDark,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                Icon(
+                                    Icons.Rounded.ChevronRight,
+                                    contentDescription = null,
+                                    tint = LocaColors.Life360Purple,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    } else {
+                        // EXPANDED VIEW: Header with Show All + Scrollable Members List + Add Person Button
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "${uiState.currentCircle?.name ?: "Family"} · ${uiState.members.size} people",
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    color = LocaColors.TextDarkSecondary,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                )
+                            )
+                            Text(
+                                text = "Show All",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    color = LocaColors.Life360Purple,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp
+                                ),
+                                modifier = Modifier
+                                    .clip(PillShape)
+                                    .clickable {
+                                        viewModel.setMemberListSheetOpen(false)
+                                        showAllMembersAction()
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+
+                        LazyColumn(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            items(uiState.members, key = { it.id }) { member ->
+                                Life360MemberRowItem(
+                                    member = member,
+                                    onClick = {
+                                        viewModel.selectMember(member)
+                                        viewModel.setMemberDetailOpen(true)
+                                        if (member.hasValidLocation) {
+                                            coroutineScope.launch {
+                                                cameraPositionState.animate(
+                                                    CameraUpdateFactory.newLatLngZoom(
+                                                        LatLng(member.latitude!!, member.longitude!!),
+                                                        16f
+                                                    )
+                                                )
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+
+                            // Add Person Button
+                            item {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                NeuButton(
+                                    text = "Add a person",
+                                    leadingIcon = Icons.Rounded.PersonAddAlt1,
+                                    onClick = {
+                                        viewModel.setMemberListSheetOpen(false)
+                                        onNavigateToMembers()
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp),
+                                    isPrimary = true,
+                                    elevation = 6.dp
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1082,35 +1345,6 @@ fun HomeScreen(
             )
         }
 
-        // 9b. ALL CIRCLE MEMBERS BOTTOM SHEET
-        if (uiState.isMemberListSheetOpen) {
-            CircleMembersSheet(
-                circle = uiState.currentCircle,
-                members = uiState.members,
-                onDismiss = { viewModel.setMemberListSheetOpen(false) },
-                onMemberClick = { member ->
-                    viewModel.setMemberListSheetOpen(false)
-                    viewModel.selectMember(member)
-                    if (member.hasValidLocation) {
-                        coroutineScope.launch {
-                            cameraPositionState.animate(
-                                CameraUpdateFactory.newLatLngZoom(LatLng(member.latitude!!, member.longitude!!), 16f)
-                            )
-                        }
-                    } else {
-                        viewModel.showToast("${member.name}'s location is currently unavailable")
-                    }
-                },
-                onShowAllMembers = {
-                    viewModel.setMemberListSheetOpen(false)
-                    showAllMembersAction()
-                },
-                onInviteClick = {
-                    viewModel.setMemberListSheetOpen(false)
-                    onNavigateToMembers()
-                }
-            )
-        }
 
         // 10. NATIVE STREET VIEW OVERLAY
         if (uiState.isStreetViewOpen) {

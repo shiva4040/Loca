@@ -1,13 +1,17 @@
 package com.loca.app.feature.history
 
+import androidx.compose.animation.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,13 +25,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
-import com.google.android.gms.maps.model.LatLngBounds
 import com.google.maps.android.compose.*
 import com.loca.app.core.design.*
+import com.loca.app.data.model.RoutePoint
 import com.loca.app.data.model.TimelineEvent
+import com.loca.app.data.model.Trip
+import com.loca.app.feature.home.Life360FloatingIconButton
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -40,41 +45,27 @@ fun HistoryScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val trip = uiState.selectedTrip
 
-    val cameraPositionState = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(LatLng(12.9716, 77.5946), 13.5f)
-    }
-
-    val playbackMarkerState = rememberMarkerState()
-
-    LaunchedEffect(trip?.id, trip?.routePoints) {
-        val pts = trip?.routePoints
-        if (!pts.isNullOrEmpty()) {
-            if (pts.size == 1) {
-                cameraPositionState.animate(
-                    CameraUpdateFactory.newLatLngZoom(LatLng(pts[0].latitude, pts[0].longitude), 14f)
-                )
-            } else {
-                val boundsBuilder = LatLngBounds.Builder()
-                pts.forEach { boundsBuilder.include(LatLng(it.latitude, it.longitude)) }
-                try {
-                    cameraPositionState.animate(
-                        CameraUpdateFactory.newLatLngBounds(boundsBuilder.build(), 50)
-                    )
-                } catch (_: Exception) {
-                    cameraPositionState.animate(
-                        CameraUpdateFactory.newLatLngZoom(LatLng(pts[0].latitude, pts[0].longitude), 13f)
-                    )
-                }
-            }
+    val initialPosition = remember(trip) {
+        val firstPoint = trip?.routePoints?.firstOrNull()
+        if (firstPoint != null) {
+            LatLng(firstPoint.latitude, firstPoint.longitude)
+        } else {
+            LatLng(28.691629, 77.452779)
         }
     }
 
-    val currentPlaybackPoint = remember(trip?.routePoints, uiState.playbackProgress) {
-        val pts = trip?.routePoints
-        if (pts.isNullOrEmpty()) null
-        else {
-            val index = (uiState.playbackProgress * (pts.size - 1)).toInt().coerceIn(0, pts.size - 1)
-            pts[index]
+    val cameraPositionState = rememberCameraPositionState {
+        position = CameraPosition.fromLatLngZoom(initialPosition, 14f)
+    }
+
+    val playbackMarkerState = rememberMarkerState(position = initialPosition)
+    val currentPlaybackPoint: RoutePoint? = remember(trip, uiState.playbackProgress) {
+        val pts = trip?.routePoints ?: emptyList()
+        if (pts.isNotEmpty()) {
+            val idx = ((pts.size - 1) * uiState.playbackProgress).toInt().coerceIn(0, pts.size - 1)
+            pts[idx]
+        } else {
+            null
         }
     }
 
@@ -87,7 +78,7 @@ fun HistoryScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(LocaColors.BackgroundDark)
+            .background(Color(0xFFF8FAFC))
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -105,50 +96,51 @@ fun HistoryScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    GlassIconButton(
+                    Life360FloatingIconButton(
                         icon = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
                         onClick = onNavigateBack,
                         size = 40.dp,
-                        iconSize = 18.dp
+                        iconSize = 20.dp
                     )
                     Spacer(modifier = Modifier.width(14.dp))
                     Column {
                         Text(
                             text = if (uiState.focusedMember != null) "${uiState.focusedMember!!.name}'s History" else "Activity & History",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = LocaColors.TextPrimary
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = LocaColors.TextDark,
+                                fontSize = 20.sp
+                            )
                         )
                         Text(
-                            text = if (uiState.selectedTab == HistoryTab.TIMELINE) "Chronological family events & transitions" else "Driving routes and trip replay",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = LocaColors.TextSecondary
+                            text = if (uiState.selectedTab == HistoryTab.TIMELINE) "Family timeline & place transitions" else "Driving routes and trip replay",
+                            style = MaterialTheme.typography.bodySmall.copy(color = LocaColors.TextDarkSecondary)
                         )
                     }
                 }
-                GlassIconButton(
+                Life360FloatingIconButton(
                     icon = Icons.Rounded.Refresh,
                     contentDescription = "Refresh",
                     onClick = { viewModel.refreshHistory() },
                     size = 40.dp,
-                    iconSize = 18.dp
+                    iconSize = 20.dp
                 )
             }
 
-            // Tab Selector
+            // Tab Selector (Segmented control)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(PillShape)
-                    .background(Color(0x1AFFFFFF))
-                    .border(1.dp, LocaColors.GlassBorder, PillShape)
+                    .background(Color(0xFFE5E7EB))
                     .padding(4.dp)
             ) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .clip(PillShape)
-                        .background(if (uiState.selectedTab == HistoryTab.TIMELINE) LocaColors.PrimaryBlue else Color.Transparent)
+                        .background(if (uiState.selectedTab == HistoryTab.TIMELINE) LocaColors.Life360Purple else Color.Transparent)
                         .clickable { viewModel.selectTab(HistoryTab.TIMELINE) }
                         .padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center
@@ -157,15 +149,15 @@ fun HistoryScreen(
                         Icon(
                             imageVector = Icons.Rounded.Timeline,
                             contentDescription = null,
-                            tint = if (uiState.selectedTab == HistoryTab.TIMELINE) Color.White else LocaColors.TextSecondary,
+                            tint = if (uiState.selectedTab == HistoryTab.TIMELINE) Color.White else Color(0xFF4B5563),
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Activity Timeline",
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = if (uiState.selectedTab == HistoryTab.TIMELINE) FontWeight.Bold else FontWeight.Normal,
-                                color = if (uiState.selectedTab == HistoryTab.TIMELINE) Color.White else LocaColors.TextSecondary
+                                fontWeight = if (uiState.selectedTab == HistoryTab.TIMELINE) FontWeight.Bold else FontWeight.Medium,
+                                color = if (uiState.selectedTab == HistoryTab.TIMELINE) Color.White else Color(0xFF4B5563)
                             )
                         )
                     }
@@ -175,7 +167,7 @@ fun HistoryScreen(
                     modifier = Modifier
                         .weight(1f)
                         .clip(PillShape)
-                        .background(if (uiState.selectedTab == HistoryTab.TRIPS) LocaColors.PrimaryBlue else Color.Transparent)
+                        .background(if (uiState.selectedTab == HistoryTab.TRIPS) LocaColors.Life360Purple else Color.Transparent)
                         .clickable { viewModel.selectTab(HistoryTab.TRIPS) }
                         .padding(vertical = 10.dp),
                     contentAlignment = Alignment.Center
@@ -184,15 +176,15 @@ fun HistoryScreen(
                         Icon(
                             imageVector = Icons.Rounded.DirectionsCar,
                             contentDescription = null,
-                            tint = if (uiState.selectedTab == HistoryTab.TRIPS) Color.White else LocaColors.TextSecondary,
+                            tint = if (uiState.selectedTab == HistoryTab.TRIPS) Color.White else Color(0xFF4B5563),
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Trips & Routes",
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = if (uiState.selectedTab == HistoryTab.TRIPS) FontWeight.Bold else FontWeight.Normal,
-                                color = if (uiState.selectedTab == HistoryTab.TRIPS) Color.White else LocaColors.TextSecondary
+                                fontWeight = if (uiState.selectedTab == HistoryTab.TRIPS) FontWeight.Bold else FontWeight.Medium,
+                                color = if (uiState.selectedTab == HistoryTab.TRIPS) Color.White else Color(0xFF4B5563)
                             )
                         )
                     }
@@ -210,7 +202,7 @@ fun HistoryScreen(
                             .padding(top = 40.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(color = LocaColors.PrimaryBlue)
+                        CircularProgressIndicator(color = LocaColors.Life360Purple)
                     }
                 } else if (uiState.timelineEvents.isEmpty()) {
                     Box(
@@ -229,14 +221,14 @@ fun HistoryScreen(
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
                                 text = "No timeline events recorded yet",
-                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                                color = LocaColors.TextPrimary
+                                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                                color = LocaColors.TextDark
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "Arrivals, departures, sharing changes, and family alerts will appear here in chronological order.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = LocaColors.TextSecondary,
+                                color = LocaColors.TextDarkSecondary,
                                 modifier = Modifier.padding(horizontal = 24.dp),
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
@@ -255,13 +247,12 @@ fun HistoryScreen(
                 }
             } else {
                 // TRIPS & ROUTES VIEW
-                // Embedded Route Map Preview
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(180.dp)
-                        .clip(GlassCardShape)
-                        .border(1.dp, LocaColors.GlassBorder, GlassCardShape)
+                        .clip(RoundedCornerShape(20.dp))
+                        .border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(20.dp))
                 ) {
                     GoogleMap(
                         modifier = Modifier.fillMaxSize(),
@@ -276,11 +267,10 @@ fun HistoryScreen(
                             val latLngs = pts.map { LatLng(it.latitude, it.longitude) }
                             Polyline(
                                 points = latLngs,
-                                color = LocaColors.PrimaryBlue,
+                                color = LocaColors.Life360Purple,
                                 width = 10f
                             )
 
-                            // Playback Position Marker
                             if (currentPlaybackPoint != null) {
                                 Marker(
                                     state = playbackMarkerState,
@@ -295,10 +285,12 @@ fun HistoryScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // Playback Control Bar
-                GlassSurface(
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = GlassCardShape,
-                    backgroundColor = LocaColors.GlassSurfaceSheet
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.White,
+                    shadowElevation = 2.dp,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Row(
@@ -307,25 +299,32 @@ fun HistoryScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                GlassIconButton(
-                                    icon = if (uiState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                    contentDescription = if (uiState.isPlaying) "Pause" else "Play",
+                                IconButton(
                                     onClick = { viewModel.togglePlayPause() },
-                                    size = 40.dp,
-                                    iconSize = 20.dp,
-                                    isActive = uiState.isPlaying
-                                )
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(LocaColors.Life360Purple)
+                                ) {
+                                    Icon(
+                                        imageVector = if (uiState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                        contentDescription = if (uiState.isPlaying) "Pause" else "Play",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Column {
                                     Text(
                                         text = trip?.title ?: "Trip Playback",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = LocaColors.TextPrimary
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            color = LocaColors.TextDark
+                                        )
                                     )
                                     Text(
                                         text = "${trip?.duration ?: "0m"} · ${trip?.distance ?: "0 km"}",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = LocaColors.TextSecondary
+                                        style = MaterialTheme.typography.bodyMedium.copy(color = LocaColors.TextDarkSecondary)
                                     )
                                 }
                             }
@@ -334,22 +333,22 @@ fun HistoryScreen(
                             Row(
                                 modifier = Modifier
                                     .clip(PillShape)
-                                    .background(Color(0x1FFFFFFF))
+                                    .background(Color(0xFFF3F4F6))
                                     .padding(2.dp)
                             ) {
                                 listOf(1, 2, 5).forEach { speed ->
                                     Box(
                                         modifier = Modifier
                                             .clip(PillShape)
-                                            .background(if (uiState.playbackSpeed == speed) LocaColors.PrimaryBlue else Color.Transparent)
+                                            .background(if (uiState.playbackSpeed == speed) LocaColors.Life360Purple else Color.Transparent)
                                             .clickable { viewModel.setSpeed(speed) }
                                             .padding(horizontal = 8.dp, vertical = 4.dp)
                                     ) {
                                         Text(
                                             text = "${speed}x",
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                color = Color.White,
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (uiState.playbackSpeed == speed) Color.White else Color(0xFF4B5563)
                                             )
                                         )
                                     }
@@ -357,44 +356,29 @@ fun HistoryScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Slider(
-                            value = uiState.playbackProgress,
-                            onValueChange = { viewModel.setProgress(it) },
-                            colors = SliderDefaults.colors(
-                                thumbColor = LocaColors.PrimaryBlue,
-                                activeTrackColor = LocaColors.PrimaryBlue,
-                                inactiveTrackColor = Color(0x33FFFFFF)
+                        if (trip?.routePoints?.isNotEmpty() == true) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Slider(
+                                value = uiState.playbackProgress,
+                                onValueChange = { viewModel.setProgress(it) },
+                                valueRange = 0f..1f,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = LocaColors.Life360Purple,
+                                    activeTrackColor = LocaColors.Life360Purple
+                                )
                             )
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(text = "Start (${trip?.startTime ?: "--:--"})", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextTertiary)
-                            Text(text = "Trip History Scrubber", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextTertiary)
-                            Text(text = "End", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextTertiary)
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-                Text(
-                    text = "SELECT HISTORICAL TRIP",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = LocaColors.TextTertiary
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
+                // Trips List
                 if (uiState.trips.isEmpty()) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 24.dp),
+                            .padding(top = 20.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -407,14 +391,14 @@ fun HistoryScreen(
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = if (uiState.focusedMember != null) "No recorded trips for ${uiState.focusedMember!!.name}" else "No recorded trips found",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = LocaColors.TextPrimary
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                color = LocaColors.TextDark
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "Trips are recorded automatically when driving is detected.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = LocaColors.TextSecondary
+                                color = LocaColors.TextDarkSecondary
                             )
                         }
                     }
@@ -426,28 +410,57 @@ fun HistoryScreen(
                     ) {
                         items(uiState.trips) { t ->
                             val isSelected = t.id == trip?.id
-                            Row(
+                            Surface(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(LocaShapes.medium)
-                                    .background(if (isSelected) Color(0x333B82F6) else LocaColors.GlassSurfaceCard)
-                                    .border(1.dp, if (isSelected) LocaColors.PrimaryBlue else LocaColors.GlassBorder, LocaShapes.medium)
-                                    .clickable { viewModel.selectTrip(t) }
-                                    .padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column {
-                                    Text(text = t.title, style = MaterialTheme.typography.titleMedium, color = LocaColors.TextPrimary)
-                                    Text(text = "${t.date} · ${t.distance} (${t.duration})", style = MaterialTheme.typography.bodyMedium, color = LocaColors.TextSecondary)
-                                }
-                                StatusBadge(
-                                    text = "Score ${t.safetyScore}",
-                                    dotColor = LocaColors.SafetyGreen,
-                                    backgroundColor = Color(0x2610B981),
-                                    borderColor = Color(0x4D10B981),
-                                    textColor = LocaColors.SafetyGreenLight
+                                    .clickable { viewModel.selectTrip(t) },
+                                shape = RoundedCornerShape(16.dp),
+                                color = Color.White,
+                                shadowElevation = 2.dp,
+                                border = androidx.compose.foundation.BorderStroke(
+                                    width = if (isSelected) 1.5.dp else 1.dp,
+                                    color = if (isSelected) LocaColors.Life360Purple else Color(0xFFE5E7EB)
                                 )
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column {
+                                        Text(
+                                            text = t.title,
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                color = LocaColors.TextDark
+                                            )
+                                        )
+                                        Text(
+                                            text = "${t.date} · ${t.distance} (${t.duration})",
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                color = LocaColors.TextDarkSecondary,
+                                                fontSize = 13.sp
+                                            )
+                                        )
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(PillShape)
+                                            .background(Color(0xFFECFDF5))
+                                            .border(1.dp, Color(0xFFA7F3D0), PillShape)
+                                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                                    ) {
+                                        Text(
+                                            text = "Score ${t.safetyScore}",
+                                            color = LocaColors.SafetyGreen,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -460,19 +473,19 @@ fun HistoryScreen(
 @Composable
 fun TimelineEventCard(event: TimelineEvent) {
     val (icon: ImageVector, iconTint: Color, bgTint: Color) = when (event.eventType) {
-        "SHARING_STARTED", "SHARING_RESUMED" -> Triple(Icons.Rounded.PlayArrow, LocaColors.SafetyGreen, Color(0x2610B981))
-        "SHARING_PAUSED" -> Triple(Icons.Rounded.Pause, LocaColors.WarningAmber, Color(0x26F59E0B))
-        "SHARING_STOPPED" -> Triple(Icons.Rounded.Stop, LocaColors.EmergencyRed, Color(0x26EF4444))
-        "PLACE_VISIT_ARRIVAL", "ARRIVAL" -> Triple(Icons.Rounded.Place, LocaColors.PrimaryBlue, Color(0x263B82F6))
-        "PLACE_VISIT_DEPARTURE", "DEPARTURE" -> Triple(Icons.Rounded.DirectionsWalk, Color(0xFFA855F7), Color(0x26A855F7))
-        "TRIP_STARTED", "TRIP_COMPLETED" -> Triple(Icons.Rounded.DirectionsCar, LocaColors.PrimaryBlue, Color(0x263B82F6))
-        "CONNECTION_LOST" -> Triple(Icons.Rounded.WifiOff, LocaColors.WarningAmber, Color(0x26F59E0B))
-        "CONNECTION_RESTORED" -> Triple(Icons.Rounded.Wifi, LocaColors.SafetyGreen, Color(0x2610B981))
-        "GPS_LOST" -> Triple(Icons.Rounded.GpsOff, LocaColors.EmergencyRed, Color(0x26EF4444))
-        "GPS_RESTORED" -> Triple(Icons.Rounded.GpsFixed, LocaColors.SafetyGreen, Color(0x2610B981))
-        "SOS_TRIGGERED" -> Triple(Icons.Rounded.Warning, LocaColors.EmergencyRed, Color(0x33EF4444))
-        "SOS_RESOLVED" -> Triple(Icons.Rounded.Shield, LocaColors.SafetyGreen, Color(0x2610B981))
-        else -> Triple(Icons.Rounded.Info, LocaColors.TextSecondary, Color(0x1AFFFFFF))
+        "SHARING_STARTED", "SHARING_RESUMED" -> Triple(Icons.Rounded.PlayArrow, LocaColors.SafetyGreen, Color(0xFFECFDF5))
+        "SHARING_PAUSED" -> Triple(Icons.Rounded.Pause, LocaColors.WarningAmber, Color(0xFFFFFBEB))
+        "SHARING_STOPPED" -> Triple(Icons.Rounded.Stop, LocaColors.EmergencyRed, Color(0xFFFEF2F2))
+        "PLACE_VISIT_ARRIVAL", "ARRIVAL" -> Triple(Icons.Rounded.Place, LocaColors.Life360Purple, LocaColors.Life360PurpleLight)
+        "PLACE_VISIT_DEPARTURE", "DEPARTURE" -> Triple(Icons.AutoMirrored.Rounded.DirectionsWalk, Color(0xFFA855F7), Color(0xFFFAF5FF))
+        "TRIP_STARTED", "TRIP_COMPLETED" -> Triple(Icons.Rounded.DirectionsCar, LocaColors.Life360Purple, LocaColors.Life360PurpleLight)
+        "CONNECTION_LOST" -> Triple(Icons.Rounded.WifiOff, LocaColors.WarningAmber, Color(0xFFFFFBEB))
+        "CONNECTION_RESTORED" -> Triple(Icons.Rounded.Wifi, LocaColors.SafetyGreen, Color(0xFFECFDF5))
+        "GPS_LOST" -> Triple(Icons.Rounded.GpsOff, LocaColors.EmergencyRed, Color(0xFFFEF2F2))
+        "GPS_RESTORED" -> Triple(Icons.Rounded.GpsFixed, LocaColors.SafetyGreen, Color(0xFFECFDF5))
+        "SOS_TRIGGERED" -> Triple(Icons.Rounded.Warning, LocaColors.EmergencyRed, Color(0xFFFEE2E2))
+        "SOS_RESOLVED" -> Triple(Icons.Rounded.Shield, LocaColors.SafetyGreen, Color(0xFFECFDF5))
+        else -> Triple(Icons.Rounded.Info, LocaColors.TextDarkSecondary, Color(0xFFF3F4F6))
     }
 
     val timeFormatted = remember(event.timestamp) {
@@ -502,11 +515,12 @@ fun TimelineEventCard(event: TimelineEvent) {
         }
     }
 
-
-    GlassSurface(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = LocaShapes.medium,
-        backgroundColor = LocaColors.GlassSurfaceCard
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        shadowElevation = 2.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
     ) {
         Row(
             modifier = Modifier
@@ -516,10 +530,9 @@ fun TimelineEventCard(event: TimelineEvent) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
-                    .clip(PillShape)
-                    .background(bgTint)
-                    .border(1.dp, iconTint.copy(alpha = 0.4f), PillShape),
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(bgTint),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -540,22 +553,29 @@ fun TimelineEventCard(event: TimelineEvent) {
                 ) {
                     Text(
                         text = event.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = LocaColors.TextPrimary
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            color = LocaColors.TextDark,
+                            fontSize = 15.sp
+                        )
                     )
                     Text(
                         text = timeFormatted,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = LocaColors.TextTertiary
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = LocaColors.TextTertiary,
+                            fontSize = 11.sp
+                        )
                     )
                 }
 
                 if (!event.description.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = event.description,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = LocaColors.TextSecondary
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = LocaColors.TextDarkSecondary,
+                            fontSize = 13.sp
+                        )
                     )
                 }
 
@@ -565,20 +585,26 @@ fun TimelineEventCard(event: TimelineEvent) {
                         if (!event.userName.isNullOrBlank()) {
                             Text(
                                 text = event.userName,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = LocaColors.PrimaryBlue
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 11.sp
+                                ),
+                                color = LocaColors.Life360Purple
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                         }
                         Box(
                             modifier = Modifier
                                 .clip(PillShape)
-                                .background(Color(0x14FFFFFF))
+                                .background(Color(0xFFF3F4F6))
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = event.source,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
                                 color = LocaColors.TextTertiary
                             )
                         }

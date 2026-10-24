@@ -65,7 +65,7 @@ fun MemberDetailSheet(
                     .width(44.dp)
                     .height(4.dp)
                     .clip(PillShape)
-                    .background(Color(0x40FFFFFF))
+                    .background(Color(0xFFD1D5DB))
             )
         }
     ) {
@@ -90,11 +90,7 @@ fun MemberDetailSheet(
                         modifier = Modifier
                             .size(52.dp)
                             .clip(CircleShape)
-                            .background(
-                                if (member.isCurrentUser) LocaColors.PrimaryBlue
-                                else if (member.isEmergency) LocaColors.EmergencyRed
-                                else Color(0xFF2563EB)
-                            ),
+                            .background(getMemberAvatarColor(member)),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -195,10 +191,11 @@ fun MemberDetailSheet(
             Spacer(modifier = Modifier.height(14.dp))
 
             // 2. COORDINATES & ADDRESS CARD WITH ONE-TAP COPY
-            GlassSurface(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = LocaShapes.medium,
-                backgroundColor = Color(0x14FFFFFF)
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFFF8FAFC),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
             ) {
                 Row(
                     modifier = Modifier
@@ -284,10 +281,11 @@ fun MemberDetailSheet(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Speed Box
-                GlassSurface(
+                // Speed Box
+                NeuCard(
                     modifier = Modifier.weight(1f),
-                    shape = GlassCardShape,
-                    backgroundColor = Color(0x18FFFFFF)
+                    shape = RoundedCornerShape(14.dp),
+                    elevation = 3.dp
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -319,7 +317,7 @@ fun MemberDetailSheet(
                                 color = when {
                                     member.locationState != LocationState.LIVE -> LocaColors.TextTertiary
                                     member.speedKmh > 80 -> LocaColors.WarningAmberLight
-                                    else -> LocaColors.PrimaryBlueHover
+                                    else -> LocaColors.Life360Purple
                                 }
                             )
                         )
@@ -327,10 +325,10 @@ fun MemberDetailSheet(
                 }
 
                 // Battery Box
-                GlassSurface(
+                NeuCard(
                     modifier = Modifier.weight(1f),
-                    shape = GlassCardShape,
-                    backgroundColor = Color(0x18FFFFFF)
+                    shape = RoundedCornerShape(14.dp),
+                    elevation = 3.dp
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -360,10 +358,10 @@ fun MemberDetailSheet(
                 }
 
                 // Motion / Activity State Box
-                GlassSurface(
+                NeuCard(
                     modifier = Modifier.weight(1f),
-                    shape = GlassCardShape,
-                    backgroundColor = Color(0x18FFFFFF)
+                    shape = RoundedCornerShape(14.dp),
+                    elevation = 3.dp
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -662,12 +660,14 @@ private fun ActionCard(
     subtitle: String,
     onClick: () -> Unit
 ) {
-    GlassSurface(
+    Surface(
         modifier = modifier
-            .clip(LocaShapes.medium)
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick),
-        shape = LocaShapes.medium,
-        backgroundColor = Color(0x16FFFFFF)
+        shape = RoundedCornerShape(14.dp),
+        color = Color.White,
+        shadowElevation = 1.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
     ) {
         Row(
             modifier = Modifier
@@ -679,13 +679,13 @@ private fun ActionCard(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(Color(0x223B82F6)),
+                    .background(Color(0xFFEDE9FE)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
-                    tint = LocaColors.PrimaryBlueHover,
+                    tint = LocaColors.Life360Purple,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -694,13 +694,13 @@ private fun ActionCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                    color = LocaColors.TextPrimary,
+                    color = LocaColors.TextDark,
                     maxLines = 1
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = LocaColors.TextTertiary,
+                    color = LocaColors.TextDarkSecondary,
                     maxLines = 1
                 )
             }

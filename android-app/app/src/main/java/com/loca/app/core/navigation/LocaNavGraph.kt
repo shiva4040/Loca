@@ -1,17 +1,23 @@
 package com.loca.app.core.navigation
 
 import androidx.compose.animation.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -175,9 +181,9 @@ fun LocaNavGraph(
             }
         }
 
-        // Floating Glass Bottom Navigation Bar (Shown on primary tabs)
+        // Life360 Docked Bottom Navigation Bar (Shown on primary tabs)
         if (isPrimaryScreen) {
-            FloatingBottomBar(
+            Life360BottomBar(
                 currentRoute = currentDestination ?: Screen.Location.route,
                 onItemClick = { screen ->
                     navController.navigate(screen.route) {
@@ -190,55 +196,99 @@ fun LocaNavGraph(
                 },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(bottom = 18.dp)
+                    .fillMaxWidth()
             )
         }
     }
 }
 
 @Composable
-fun FloatingBottomBar(
+fun Life360BottomBar(
     currentRoute: String,
     onItemClick: (Screen) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier
-            .clip(PillShape)
-            .background(LocaColors.GlassSurfaceSheet)
-            .border(1.dp, LocaColors.GlassBorderLight, PillShape)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = Color.Transparent,
+        shadowElevation = 14.dp
     ) {
-        Screen.bottomNavItems.forEach { screen ->
-            val isSelected = currentRoute == screen.route
-            Row(
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(neuConvexBrush(topColor = Color(0xFFFFFFFF), bottomColor = Color(0xFFF1F5F9)))
+                .navigationBarsPadding()
+        ) {
+            // Skeuomorphic Chrome/Specular Chamfer Top Edge
+            Box(
                 modifier = Modifier
-                    .clip(PillShape)
-                    .background(if (isSelected) LocaColors.PrimaryBlue else Color.Transparent)
-                    .clickable { onItemClick(screen) }
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                screen.icon?.let { icon ->
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = screen.title,
-                        tint = if (isSelected) Color.White else LocaColors.TextSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                if (isSelected) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = screen.title,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            color = Color.White,
-                            fontSize = 13.sp
+                    .fillMaxWidth()
+                    .height(1.2.dp)
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color.White, Color(0xAAFFFFFF), Color(0xFFCBD5E1))
                         )
                     )
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Screen.bottomNavItems.forEach { screen ->
+                    val isSelected = currentRoute == screen.route
+                    val itemColor = if (isSelected) LocaColors.Life360Purple else Color(0xFF64748B)
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(
+                                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                indication = null
+                            ) { onItemClick(screen) }
+                            .padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        // Tactile Icon Container (Extruded pill when selected)
+                        Box(
+                            modifier = if (isSelected) {
+                                Modifier
+                                    .shadow(2.dp, RoundedCornerShape(10.dp), ambientColor = NeuColors.PurpleShadow, spotColor = NeuColors.PurpleShadow)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xFFEDE9FE))
+                                    .border(BorderStroke(0.8.dp, Color(0x66DDD6FE)), RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 14.dp, vertical = 4.dp)
+                            } else {
+                                Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
+                            },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            screen.icon?.let { icon ->
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = screen.title,
+                                    tint = itemColor,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(3.dp))
+
+                        Text(
+                            text = screen.title,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = itemColor,
+                                fontSize = 11.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            )
+                        )
+                    }
                 }
             }
         }

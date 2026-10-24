@@ -9,12 +9,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,10 +29,8 @@ import com.loca.app.core.design.*
 import com.loca.app.data.model.NotificationCategory
 import com.loca.app.data.model.NotificationItem
 import com.loca.app.data.model.NotificationPriority
-import java.text.SimpleDateFormat
+import com.loca.app.feature.home.Life360FloatingIconButton
 import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
 @Composable
 fun NotificationsScreen(
@@ -73,7 +68,7 @@ fun NotificationsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(LocaColors.BackgroundDark)
+            .background(Color(0xFFF8FAFC))
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -91,24 +86,28 @@ fun NotificationsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    GlassIconButton(
-                        icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                    Life360FloatingIconButton(
+                        icon = Icons.Rounded.ArrowBack,
                         contentDescription = "Back",
                         onClick = onNavigateBack,
                         size = 40.dp,
-                        iconSize = 18.dp
+                        iconSize = 20.dp
                     )
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(14.dp))
                     Column {
                         Text(
-                            text = "Notification Center",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = LocaColors.TextPrimary
+                            text = "Notifications",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                color = LocaColors.TextDark,
+                                fontSize = 20.sp
+                            )
                         )
                         Text(
                             text = if (hasUnread) "${uiState.unreadCount} unread alerts" else "All caught up",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = if (hasUnread) LocaColors.PrimaryBlueHover else LocaColors.TextTertiary
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = if (hasUnread) LocaColors.Life360Purple else LocaColors.TextDarkSecondary
+                            )
                         )
                     }
                 }
@@ -118,8 +117,9 @@ fun NotificationsScreen(
                         TextButton(onClick = { viewModel.markAllAsRead() }) {
                             Text(
                                 text = "Mark all read",
-                                color = LocaColors.PrimaryBlueHover,
-                                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium)
+                                color = LocaColors.Life360Purple,
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.bodyMedium
                             )
                         }
                     }
@@ -130,8 +130,8 @@ fun NotificationsScreen(
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
                             contentDescription = "Refresh",
-                            tint = LocaColors.TextSecondary,
-                            modifier = Modifier.size(18.dp)
+                            tint = LocaColors.TextDarkSecondary,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -153,9 +153,10 @@ fun NotificationsScreen(
                         modifier = Modifier
                             .clip(PillShape)
                             .clickable { viewModel.selectCategory(category) },
-                        color = if (isSelected) LocaColors.PrimaryBlue else LocaColors.GlassSurfaceCard,
+                        color = if (isSelected) LocaColors.Life360Purple else Color.White,
                         shape = PillShape,
-                        border = if (isSelected) null else androidx.compose.foundation.BorderStroke(1.dp, LocaColors.GlassBorder)
+                        border = if (isSelected) null else androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB)),
+                        shadowElevation = if (isSelected) 2.dp else 0.dp
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -165,16 +166,16 @@ fun NotificationsScreen(
                             Text(
                                 text = category.label,
                                 style = MaterialTheme.typography.bodySmall.copy(
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                                 ),
-                                color = if (isSelected) Color.White else LocaColors.TextSecondary
+                                color = if (isSelected) Color.White else LocaColors.TextDarkSecondary
                             )
                             if (unreadForCat > 0) {
                                 Box(
                                     modifier = Modifier
                                         .size(18.dp)
                                         .clip(CircleShape)
-                                        .background(if (isSelected) Color.White.copy(alpha = 0.25f) else LocaColors.PrimaryBlue),
+                                        .background(if (isSelected) Color.White.copy(alpha = 0.25f) else LocaColors.Life360Purple),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -208,29 +209,31 @@ fun NotificationsScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(64.dp)
-                                    .clip(PillShape)
-                                    .background(Color(0x223B82F6)),
+                                .size(64.dp)
+                                .clip(CircleShape)
+                                .background(LocaColors.Life360PurpleLight),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Notifications,
                                     contentDescription = null,
-                                    tint = LocaColors.PrimaryBlue,
+                                    tint = LocaColors.Life360Purple,
                                     modifier = Modifier.size(32.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
-                                text = "No notifications in ${uiState.selectedCategory.label}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = LocaColors.TextPrimary
+                                text = if (uiState.selectedCategory == NotificationCategory.ALL) "All caught up!" else "No notifications in ${uiState.selectedCategory.label}",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = LocaColors.TextDark
+                                )
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = "Activity and safety alerts will be sorted here automatically.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = LocaColors.TextSecondary
+                                color = LocaColors.TextDarkSecondary
                             )
                         }
                     }
@@ -239,8 +242,8 @@ fun NotificationsScreen(
                         item(key = "header_$dateGroup") {
                             Text(
                                 text = dateGroup,
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = LocaColors.TextTertiary,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = LocaColors.TextDarkSecondary,
                                 modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp)
                             )
                         }
@@ -277,20 +280,6 @@ private fun NotificationRow(
     val isEmergency = item.priority == NotificationPriority.CRITICAL || item.category == NotificationCategory.EMERGENCY
     val isImpact = item.priority == NotificationPriority.HIGH || item.category == NotificationCategory.IMPACT
 
-    val cardBg = when {
-        isEmergency -> Color(0x33EF4444)
-        isImpact -> Color(0x22F59E0B)
-        item.unread -> Color(0x263B82F6)
-        else -> LocaColors.GlassSurfaceCard
-    }
-
-    val cardBorder = when {
-        isEmergency -> LocaColors.EmergencyRed
-        isImpact -> LocaColors.WarningAmber
-        item.unread -> LocaColors.PrimaryBlue
-        else -> LocaColors.GlassBorder
-    }
-
     val iconStr = when (item.category) {
         NotificationCategory.EMERGENCY -> "🚨"
         NotificationCategory.IMPACT -> "⚠️"
@@ -300,15 +289,30 @@ private fun NotificationRow(
         NotificationCategory.ALL -> "🔔"
     }
 
-    GlassSurface(
+    val cardBorder = when {
+        isEmergency -> LocaColors.EmergencyRed
+        isImpact -> LocaColors.WarningAmber
+        item.unread -> LocaColors.Life360Purple
+        else -> Color(0xFFE5E7EB)
+    }
+
+    val cardBg = when {
+        isEmergency -> Color(0xFFFFF1F2)
+        isImpact -> Color(0xFFFFFBEB)
+        else -> Color.White
+    }
+
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(LocaShapes.medium)
             .clickable(onClick = onClick),
-        shape = LocaShapes.medium,
-        backgroundColor = cardBg,
-        borderColor = cardBorder,
-        borderWidth = if (item.unread || isEmergency) 1.5.dp else 1.dp
+        shape = RoundedCornerShape(16.dp),
+        color = cardBg,
+        shadowElevation = 2.dp,
+        border = androidx.compose.foundation.BorderStroke(
+            width = if (item.unread || isEmergency) 1.5.dp else 1.dp,
+            color = cardBorder
+        )
     ) {
         Row(
             modifier = Modifier
@@ -316,8 +320,24 @@ private fun NotificationRow(
                 .padding(14.dp),
             verticalAlignment = Alignment.Top
         ) {
-            Text(text = iconStr, fontSize = 24.sp, modifier = Modifier.padding(top = 2.dp))
-            Spacer(modifier = Modifier.width(12.dp))
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(
+                        when {
+                            isEmergency -> Color(0xFFFFE4E6)
+                            isImpact -> Color(0xFFFEF3C7)
+                            item.unread -> LocaColors.Life360PurpleLight
+                            else -> Color(0xFFF3F4F6)
+                        }
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(text = iconStr, fontSize = 22.sp)
+            }
+
+            Spacer(modifier = Modifier.width(14.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Row(
@@ -328,23 +348,29 @@ private fun NotificationRow(
                     Text(
                         text = item.title,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = if (item.unread || isEmergency) FontWeight.Bold else FontWeight.SemiBold
+                            fontWeight = if (item.unread || isEmergency) FontWeight.Bold else FontWeight.SemiBold,
+                            color = if (isEmergency) LocaColors.EmergencyRed else LocaColors.TextDark,
+                            fontSize = 15.sp
                         ),
-                        color = if (isEmergency) LocaColors.EmergencyRedLight else LocaColors.TextPrimary,
-                        maxLines = 1
+                        modifier = Modifier.weight(1f, fill = false)
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = item.time,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = LocaColors.TextTertiary
+                        text = formatNotificationTime(item.time),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = LocaColors.TextTertiary,
+                            fontSize = 11.sp
+                        )
                     )
                 }
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = item.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = LocaColors.TextSecondary
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = LocaColors.TextDarkSecondary,
+                        fontSize = 13.sp
+                    )
                 )
 
                 // Actor and Device metadata line if available
@@ -356,8 +382,10 @@ private fun NotificationRow(
                     ).joinToString(" · ")
                     Text(
                         text = metaDetails,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = LocaColors.PrimaryBlueHover
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = LocaColors.Life360Purple,
+                            fontWeight = FontWeight.Medium
+                        )
                     )
                 }
             }
@@ -367,12 +395,14 @@ private fun NotificationRow(
                 if (item.unread) {
                     IconButton(
                         onClick = onMarkRead,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier
+                            .padding(start = 4.dp)
+                            .size(30.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = "Mark as read",
-                            tint = LocaColors.PrimaryBlueHover,
+                            tint = LocaColors.Life360Purple,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -382,7 +412,7 @@ private fun NotificationRow(
                 if (!(isEmergency && item.unread)) {
                     IconButton(
                         onClick = onDismiss,
-                        modifier = Modifier.size(32.dp)
+                        modifier = Modifier.size(30.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
@@ -394,5 +424,23 @@ private fun NotificationRow(
                 }
             }
         }
+    }
+}
+
+private fun formatNotificationTime(rawTime: String): String {
+    return try {
+        val parser = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", java.util.Locale.getDefault())
+        parser.timeZone = java.util.TimeZone.getTimeZone("UTC")
+        val date = parser.parse(rawTime.take(19)) ?: return rawTime.take(16).replace("T", " ")
+        val now = java.util.Date().time
+        val diff = (now - date.time) / 1000
+        when {
+            diff < 60 -> "Just now"
+            diff < 3600 -> "${diff / 60}m ago"
+            diff < 86400 -> "${diff / 3600}h ago"
+            else -> java.text.SimpleDateFormat("MMM d, h:mm a", java.util.Locale.getDefault()).format(date)
+        }
+    } catch (_: Exception) {
+        rawTime.take(16).replace("T", " ")
     }
 }

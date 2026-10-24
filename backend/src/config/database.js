@@ -61,8 +61,15 @@ function runMigrations(db) {
     );
   `);
 
-  const migrationsDir = path.resolve(__dirname, '../../../database/migrations');
-  if (!fs.existsSync(migrationsDir)) {
+  const migrationCandidates = [
+    path.resolve(__dirname, '../../database/migrations'),
+    path.resolve(__dirname, '../../../database/migrations'),
+    path.resolve(process.cwd(), 'database/migrations'),
+    path.resolve(process.cwd(), '../database/migrations')
+  ];
+  const migrationsDir = migrationCandidates.find(d => fs.existsSync(d));
+  if (!migrationsDir) {
+    console.warn('[Database] No migrations directory found. Checked:', migrationCandidates);
     return;
   }
 
