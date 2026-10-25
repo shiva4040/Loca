@@ -3,6 +3,7 @@ import { config, validateEnv } from './config/env.js';
 import { initDatabase, closeDb } from './config/database.js';
 import { createApp } from './app.js';
 import { WebSocketManager } from './websocket/wsManager.js';
+import { startKeepAlive, stopKeepAlive } from './utils/keepAlive.js';
 
 let serverInstance = null;
 let wsManagerInstance = null;
@@ -47,6 +48,9 @@ export async function startServer() {
       console.log(`[Loca Backend] Server listening on port ${config.port} (Environment: ${config.nodeEnv})`);
       console.log(`[Loca Backend] Health endpoint: http://localhost:${config.port}/api/health`);
       console.log(`[Loca Backend] WebSocket endpoint: ws://localhost:${config.port}/ws`);
+
+      // Start auto keep-alive worker for cloud deployment
+      startKeepAlive();
     });
 
     return { app, server, wsManager };
@@ -65,6 +69,9 @@ export function handleShutdown(signal) {
   isShuttingDown = true;
 
   console.log(`\n[Shutdown] Received ${signal}. Closing server gracefully...`);
+
+  // Stop auto keep-alive worker
+  stopKeepAlive();
 
   // 1. Close active WebSocket connections and broadcasters
   if (wsManagerInstance) {
