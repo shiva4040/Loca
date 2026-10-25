@@ -1,4 +1,5 @@
-import Database from 'better-sqlite3';
+import BetterSqlite3 from 'better-sqlite3';
+import LibsqlDatabase from 'libsql';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -21,6 +22,35 @@ export function initDatabase() {
     return dbInstance;
   }
 
+  // 1. Primary: If Turso Cloud database is configured, use Turso directly!
+  if (config.turso?.databaseUrl && config.turso?.authToken) {
+    try {
+      console.log(`[Database] Connecting to Turso Cloud database as primary: ${config.turso.databaseUrl}`);
+      const db = new LibsqlDatabase(config.turso.databaseUrl, {
+        authToken: config.turso.authToken,
+      });
+
+      try {
+        db.pragma('foreign_keys = ON');
+        db.pragma('busy_timeout = 5000');
+      } catch (pragmaErr) {
+        // Libsql remote pragmas
+      }
+
+      dbInstance = db;
+      console.log('[Database] Connected to Turso Cloud primary successfully.');
+
+      // Run any pending migrations on Turso
+      runMigrations(db);
+
+      return dbInstance;
+    } catch (tursoErr) {
+      console.error('[Database Error] Failed to connect to Turso Cloud:', tursoErr.message);
+      console.warn('[Database] Falling back to local SQLite...');
+    }
+  }
+
+  // 2. Fallback: Local SQLite database file
   const dbFilePath = config.databasePath;
   const dbDir = path.dirname(dbFilePath);
 
@@ -29,7 +59,7 @@ export function initDatabase() {
   }
 
   try {
-    const db = new Database(dbFilePath, {
+    const db = new BetterSqlite3(dbFilePath, {
       // verbose: config.nodeEnv === 'development' ? console.log : null
     });
 
@@ -40,6 +70,7 @@ export function initDatabase() {
     db.pragma('synchronous = NORMAL');
 
     dbInstance = db;
+    console.log(`[Database] Connected to local SQLite at ${dbFilePath}`);
 
     // Run migrations
     runMigrations(db);
