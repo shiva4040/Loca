@@ -7,7 +7,7 @@ const SIM_MODES = {
     status: 'LIVE SYNC',
     alert: false,
     title: 'Live Telemetry Active',
-    desc: 'WebSocket stream connected · Adaptive Street View ready',
+    desc: 'WebSocket stream connected · Street View ready',
   },
   street: {
     cls: 'mode-street',
@@ -43,7 +43,7 @@ export default function Home({ navigate }) {
     const r = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width - 0.5;
     const y = (e.clientY - r.top) / r.height - 0.5;
-    setTilt(`perspective(900px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg)`);
+    setTilt(`perspective(900px) rotateY(${x * 8}deg) rotateX(${-y * 8}deg)`);
   };
 
   return (
@@ -53,20 +53,20 @@ export default function Home({ navigate }) {
         <div className="hero-vignette" aria-hidden="true" />
 
         <div className="container hero-grid">
-          <div className="hero-copy reveal visible">
+          <div className="hero-copy">
             <div className="pill-badge">
               <span className="dot-live" />
-              <span>REAL-TIME SAFETY &amp; TELEMETRY PLATFORM</span>
+              <span>LOCA v2.4.0 · FAMILY SAFETY PLATFORM</span>
             </div>
 
             <h1 className="hero-title">
               Stay connected.<br />
-              <span className="gradient-text">Know when it matters.</span>
+              <span className="accent-text">Know when it matters.</span>
             </h1>
 
             <p className="hero-subtitle">
-              A React, Python/Node.js, SQL, and Native Kotlin safety ecosystem combining full-screen live GPS circles,
-              interactive Google Street View, G-force impact heuristics, and instant SOS response.
+              Built with Native Kotlin for Android, React for the web, Python FastAPI for real-time WebSockets, and SQL
+              for reliable telemetry and emergency response.
             </p>
 
             <div className="hero-actions">
@@ -85,14 +85,14 @@ export default function Home({ navigate }) {
                 </svg>
               </a>
               <a href="#guide" className="btn btn-ghost">
-                <span>Read Setup Guide</span>
+                <span>Setup Guide</span>
               </a>
             </div>
 
             <div className="hero-metrics">
               <div className="metric">
                 <span className="metric-val">11</span>
-                <span className="metric-label">Core Modules</span>
+                <span className="metric-label">Android Modules</span>
               </div>
               <div className="metric-sep" />
               <div className="metric">
@@ -102,12 +102,12 @@ export default function Home({ navigate }) {
               <div className="metric-sep" />
               <div className="metric">
                 <span className="metric-val">&lt;50ms</span>
-                <span className="metric-label">WS Broadcast</span>
+                <span className="metric-label">Live Sync</span>
               </div>
             </div>
           </div>
 
-          <div className="hero-device reveal visible">
+          <div className="hero-device">
             <div
               className="device-frame"
               style={{ transform: tilt }}
@@ -117,7 +117,7 @@ export default function Home({ navigate }) {
               <div className="device-notch" />
               <div className="device-screen">
                 <div className="sim-header">
-                  <span className="sim-circle">● Alpha Family</span>
+                  <span className="sim-circle">Alpha Family</span>
                   <span className={`sim-status${activeSim.alert ? ' alert' : ''}`}>{activeSim.status}</span>
                 </div>
 
@@ -157,69 +157,92 @@ export default function Home({ navigate }) {
             </div>
           </div>
         </div>
-
-        <a href="#features" className="scroll-cue" aria-label="Scroll to features">
-          <span className="scroll-line" />
-        </a>
       </section>
 
       <section className="section" id="features">
         <div className="container">
-          <div className="section-head reveal visible">
-            <span className="eyebrow">01 / CAPABILITIES</span>
-            <h2>Engineered for real-world safety.</h2>
-            <p>Every subsystem is built natively for low latency, offline resilience, and zero-noise alerts.</p>
+          <div className="section-head">
+            <span className="eyebrow">Capabilities</span>
+            <h2>Built for everyday family safety.</h2>
+            <p>Low-latency location sharing, crash detection, and private circle controls without noise.</p>
           </div>
 
           <div className="bento-grid">
-            <article className="bento-card span-2 reveal visible">
-              <div className="card-icon cyan">◎</div>
+            <article className="bento-card span-2">
+              <div className="card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+              </div>
               <h3>Full-Screen Map &amp; Adaptive Street View</h3>
               <p>
-                Persistent Google Maps foundation with custom member avatars, live speed &amp; battery telemetry, and
-                interactive Street View with adaptive radius targeting.
+                Persistent Google Maps view with live member avatars, speed &amp; battery status, and interactive Street
+                View with adaptive radius lookup.
               </p>
-              <div className="card-meta">Kotlin · Jetpack Compose · Maps SDK 19.0</div>
+              <div className="card-meta">Kotlin · Jetpack Compose · Maps SDK</div>
             </article>
 
-            <article className="bento-card reveal visible">
-              <div className="card-icon rose">⚡</div>
-              <h3>Impact &amp; Crash Heuristics</h3>
+            <article className="bento-card">
+              <div className="card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                </svg>
+              </div>
+              <h3>Impact &amp; Crash Detection</h3>
               <p>
-                Accelerometer G-force &amp; delta-V classifier separates harmless phone drops from real vehicle
-                collisions before triggering alerts.
+                G-force and delta-V classification separates harmless phone drops from vehicle collisions before raising
+                an emergency countdown.
               </p>
               <div className="card-meta">Phase 14 Taxonomy · Zero False SOS</div>
             </article>
 
-            <article className="bento-card reveal visible">
-              <div className="card-icon emerald">◈</div>
+            <article className="bento-card">
+              <div className="card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </div>
               <h3>Circles &amp; Member IDs</h3>
               <p>
-                Unique <code>LOC-XXXX-XXXX</code> identities, high-entropy join codes, owner approval queues, and
-                strict cross-circle privacy isolation.
+                Unique <code>LOC-XXXX-XXXX</code> identities, secure join codes, owner approval queues, and strict
+                cross-circle isolation.
               </p>
-              <div className="card-meta">RBAC · Owner / Admin / Member</div>
+              <div className="card-meta">Owner / Admin / Member Roles</div>
             </article>
 
-            <article className="bento-card reveal visible">
-              <div className="card-icon amber">◉</div>
+            <article className="bento-card">
+              <div className="card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <circle cx="12" cy="12" r="10" />
+                  <circle cx="12" cy="12" r="4" />
+                </svg>
+              </div>
               <h3>Places &amp; Geofencing</h3>
               <p>
-                Custom safe-zone radii with automatic arrival &amp; departure broadcasts, place visit history, and silent
-                background monitoring.
+                Custom safe-zone radii with automatic arrival and departure alerts, place visit logs, and background
+                monitoring.
               </p>
               <div className="card-meta">Real-time PLACE_UPDATED</div>
             </article>
 
-            <article className="bento-card span-2 reveal visible">
-              <div className="card-icon violet">⌘</div>
+            <article className="bento-card span-2">
+              <div className="card-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                  <line x1="12" y1="9" x2="12" y2="13" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+              </div>
               <h3>Emergency SOS &amp; Tracking Sessions</h3>
               <p>
-                Instant SOS countdown with <em>&quot;I&apos;M SAFE&quot;</em> cancellation, siren &amp; haptic alerts,
-                plus PAUSE/RESUME/STOP session duration tracking and offline sync queue.
+                Instant SOS countdown with <em>&quot;I&apos;M SAFE&quot;</em> cancellation, siren &amp; vibration alerts,
+                PAUSE/RESUME/STOP session duration tracking, and an offline SQLite sync queue.
               </p>
-              <div className="card-meta">WebSocket + Offline SQLite Queue</div>
+              <div className="card-meta">WebSocket + Offline Sync Queue</div>
             </article>
           </div>
         </div>
@@ -227,22 +250,22 @@ export default function Home({ navigate }) {
 
       <section className="section section-alt" id="architecture">
         <div className="container">
-          <div className="section-head reveal visible">
-            <span className="eyebrow">02 / POLYGLOT 3-TIER ARCHITECTURE</span>
-            <h2>Right tool for every layer.</h2>
+          <div className="section-head">
+            <span className="eyebrow">Architecture</span>
+            <h2>Right technology for every layer.</h2>
             <p>
-              React powers the Vercel web portal, Kotlin powers the native Android client, Python FastAPI (or Node.js)
-              drives the real-time backend, and SQL anchors persistent storage.
+              Native Kotlin runs on Android, React runs the web portal, Python FastAPI powers the real-time server, and
+              SQL anchors persistent storage.
             </p>
           </div>
 
-          <div className="arch-pipeline reveal visible">
+          <div className="arch-pipeline">
             <div className="arch-node">
-              <span className="arch-badge">TIER 01 · CLIENTS</span>
+              <span className="arch-badge">CLIENT</span>
               <h3>Kotlin Android + React Web</h3>
               <ul>
-                <li>Native Kotlin &amp; Jetpack Compose</li>
-                <li>React 19 + Vite Web Portal</li>
+                <li>100% Native Kotlin (Android)</li>
+                <li>React 19 + Vite (Vercel Web)</li>
                 <li>Coroutines &amp; StateFlow</li>
                 <li>OfflineQueueDbHelper</li>
               </ul>
@@ -255,10 +278,10 @@ export default function Home({ navigate }) {
             </div>
 
             <div className="arch-node active">
-              <span className="arch-badge">TIER 02 · BACKEND</span>
+              <span className="arch-badge">BACKEND</span>
               <h3>Python FastAPI + WebSockets</h3>
               <ul>
-                <li>FastAPI REST (<code>/api/v1</code>) + Node Parity</li>
+                <li>FastAPI REST (<code>/api/v1</code>)</li>
                 <li>Async WebSocket Broadcaster</li>
                 <li>JWT + scrypt Auth Security</li>
                 <li>Impact Heuristic Engine</li>
@@ -272,7 +295,7 @@ export default function Home({ navigate }) {
             </div>
 
             <div className="arch-node">
-              <span className="arch-badge">TIER 03 · DATABASE</span>
+              <span className="arch-badge">DATABASE</span>
               <h3>SQLite / PostgreSQL (SQL)</h3>
               <ul>
                 <li>17 Versioned SQL Migrations</li>
@@ -287,19 +310,19 @@ export default function Home({ navigate }) {
 
       <section className="section" id="guide">
         <div className="container">
-          <div className="section-head reveal visible">
-            <span className="eyebrow">03 / COMPLETE GUIDE</span>
-            <h2>From zero to live circle in minutes.</h2>
-            <p>Interactive setup guide for users, Android builders, Python backend operators, and Vercel.</p>
+          <div className="section-head">
+            <span className="eyebrow">Setup Guide</span>
+            <h2>Get started in minutes.</h2>
+            <p>Step-by-step instructions for Android, Circles &amp; SOS, Python Backend, and Vercel.</p>
           </div>
 
-          <div className="guide-shell reveal visible">
+          <div className="guide-shell">
             <div className="guide-tabs" role="tablist">
               {[
-                ['android', '01. Kotlin Android'],
-                ['circles', '02. Circles & Safety'],
-                ['python', '03. Python Backend'],
-                ['vercel', '04. React & Vercel'],
+                ['android', '1. Kotlin Android'],
+                ['circles', '2. Circles & Safety'],
+                ['python', '3. Python Backend'],
+                ['vercel', '4. Vercel Deploy'],
               ].map(([id, label]) => (
                 <button
                   key={id}
@@ -314,7 +337,7 @@ export default function Home({ navigate }) {
 
             <div className="guide-panels">
               {guideTab === 'android' && (
-                <div className="guide-panel active">
+                <div className="guide-panel">
                   <h3>Installing &amp; Running the Kotlin Android App</h3>
                   <ol className="guide-steps">
                     <li>
@@ -328,14 +351,14 @@ export default function Home({ navigate }) {
                       >
                         Downloads page
                       </a>{' '}
-                      (requires Android 8.0 / API 26+).
+                      (Android 8.0 / API 26+).
                     </li>
                     <li>
                       <strong>Grant Permissions:</strong> Allow Precise Location (<em>Allow all the time</em>), Physical
                       Activity, and Notifications.
                     </li>
                     <li>
-                      <strong>Build from Source:</strong> Open <code>android-app/</code> in Android Studio, set{' '}
+                      <strong>Build from Source:</strong> Open <code>android-app/</code> in Android Studio, add{' '}
                       <code>GOOGLE_MAPS_API_KEY</code> in <code>local.properties</code>, sync Gradle, and run.
                     </li>
                   </ol>
@@ -343,53 +366,52 @@ export default function Home({ navigate }) {
               )}
 
               {guideTab === 'circles' && (
-                <div className="guide-panel active">
-                  <h3>Creating Circles, Join Codes &amp; Emergency SOS</h3>
+                <div className="guide-panel">
+                  <h3>Circles, Join Codes &amp; Emergency SOS</h3>
                   <ol className="guide-steps">
                     <li>
-                      <strong>Member ID:</strong> Every account receives a tamper-proof <code>LOC-XXXX-XXXX</code> ID
-                      upon registration.
+                      <strong>Member ID:</strong> Every account gets a unique <code>LOC-XXXX-XXXX</code> ID on signup.
                     </li>
                     <li>
-                      <strong>Invite Safely:</strong> Circle owners generate a high-entropy join code. Incoming requests
-                      stay <code>PENDING</code> until explicitly approved.
+                      <strong>Invite Safely:</strong> Circle owners generate a join code; requests stay{' '}
+                      <code>PENDING</code> until approved.
                     </li>
                     <li>
-                      <strong>Impact &amp; SOS:</strong> If a collision is detected, a countdown opens with audio/haptic
-                      alerts. Tap <strong>&quot;I&apos;M SAFE&quot;</strong> to cancel, or broadcast SOS to your circle.
+                      <strong>Impact &amp; SOS:</strong> On a high-confidence collision, a countdown opens with audio
+                      and vibration. Tap <strong>&quot;I&apos;M SAFE&quot;</strong> to cancel, or notify your circle.
                     </li>
                   </ol>
                 </div>
               )}
 
               {guideTab === 'python' && (
-                <div className="guide-panel active">
+                <div className="guide-panel">
                   <h3>Running the Python FastAPI + SQL Backend</h3>
                   <pre className="code-block">
                     <code>{`cd backend-python
 pip install -r requirements.txt
-python test_server.py        # Runs SQL migration + API + WebSocket tests
+python -m pytest -q test_server.py
 uvicorn main:app --host 0.0.0.0 --port 4000`}</code>
                   </pre>
                   <p className="guide-note">
-                    Health check: <code>GET /api/health</code> · WebSocket: <code>ws://&lt;host&gt;:4000/ws</code> ·
-                    SQLite DB: <code>database/loca.db</code>
+                    Health: <code>GET /api/health</code> · WebSocket: <code>ws://&lt;host&gt;:4000/ws</code> · SQLite
+                    DB: <code>database/loca.db</code>
                   </p>
                 </div>
               )}
 
               {guideTab === 'vercel' && (
-                <div className="guide-panel active">
-                  <h3>Deploying the React Portal on Vercel</h3>
+                <div className="guide-panel">
+                  <h3>Deploying on Vercel &amp; Render</h3>
                   <ol className="guide-steps">
                     <li>
-                      <strong>Root Config:</strong> Root <code>vercel.json</code> builds <code>web/</code> with Vite and
-                      serves <code>web/dist</code> with SPA routing for <code>/downloads</code>.
+                      <strong>Vercel (React Web):</strong> Keep Root Directory as <code>./</code> (Repo Root) —{' '}
+                      <code>vercel.json</code> automatically builds <code>web/</code> into <code>web/dist</code>.
                     </li>
                     <li>
-                      <strong>Backend Hosting Note:</strong> Deploy <code>backend-python/</code> (or{' '}
-                      <code>backend/</code>) on a persistent host (Railway, Render, Fly.io, or VPS) for WebSockets and
-                      SQLite WAL, then set its host in <code>NetworkConfig.kt</code>.
+                      <strong>Render (Python Backend):</strong> Set Root Directory to <code>backend-python</code>, Build
+                      Command to <code>pip install -r requirements.txt</code>, and Start Command to{' '}
+                      <code>uvicorn main:app --host 0.0.0.0 --port $PORT</code>.
                     </li>
                   </ol>
                 </div>
@@ -401,38 +423,38 @@ uvicorn main:app --host 0.0.0.0 --port 4000`}</code>
 
       <section className="section section-alt" id="credits">
         <div className="container">
-          <div className="credits-card reveal visible">
+          <div className="credits-card">
             <div className="credits-left">
-              <span className="eyebrow">04 / CREDITS &amp; AUTHORSHIP</span>
+              <span className="eyebrow">Credits</span>
               <h2>
-                Crafted by <span className="gradient-text">Shiva</span>
+                Built by <span className="accent-text">Shiva</span>
               </h2>
               <p className="credits-bio">
-                Designed, architected, and engineered end-to-end — combining a React web portal, Python FastAPI &amp;
-                Node.js real-time backends, SQL relational schemas, and a native Kotlin Android app.
+                Designed and engineered end-to-end — Native Kotlin Android client, React web portal, Python FastAPI
+                real-time backend, and SQLite relational database.
               </p>
               <div className="credits-meta">
                 <span className="chip">GitHub: @shiva4040</span>
                 <span className="chip">shiva19503@gmail.com</span>
-                <span className="chip">Release v2.4.0</span>
+                <span className="chip">v2.4.0</span>
               </div>
             </div>
 
             <div className="credits-right">
               <div className="credit-row">
-                <span>Architecture &amp; Android</span>
-                <strong>Shiva (Kotlin · Compose)</strong>
+                <span>Android Client</span>
+                <strong>Shiva (Native Kotlin)</strong>
               </div>
               <div className="credit-row">
                 <span>Web Portal</span>
                 <strong>React 19 · Vite · Vercel</strong>
               </div>
               <div className="credit-row">
-                <span>Backend &amp; Heuristics</span>
+                <span>Backend Server</span>
                 <strong>Python FastAPI · WebSockets</strong>
               </div>
               <div className="credit-row">
-                <span>Database &amp; Migrations</span>
+                <span>Database</span>
                 <strong>SQLite WAL · 17 SQL Files</strong>
               </div>
             </div>

@@ -6,7 +6,6 @@ export default function App() {
   const [path, setPath] = useState(() => window.location.pathname);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [scrollPct, setScrollPct] = useState(0);
-  const [cursor, setCursor] = useState({ x: -500, y: -500 });
 
   useEffect(() => {
     const onPop = () => setPath(window.location.pathname);
@@ -20,12 +19,9 @@ export default function App() {
       const max = h.scrollHeight - h.clientHeight;
       setScrollPct(max > 0 ? (h.scrollTop / max) * 100 : 0);
     };
-    const onMove = (e) => setCursor({ x: e.clientX, y: e.clientY });
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('pointermove', onMove, { passive: true });
     return () => {
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('pointermove', onMove);
     };
   }, []);
 
@@ -51,7 +47,6 @@ export default function App() {
 
   return (
     <div className={isDownloads ? 'page-downloads' : 'page-home'}>
-      <div className="cursor-glow" style={{ left: cursor.x, top: cursor.y }} aria-hidden="true" />
       <div className="scroll-progress" style={{ width: `${scrollPct}%` }} aria-hidden="true" />
 
       <header className="nav-shell">

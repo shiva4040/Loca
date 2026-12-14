@@ -1,5 +1,9 @@
 import { useEffect, useRef } from 'react';
 
+/**
+ * Clean, product-grade live route & telemetry canvas:
+ * subtle street grid, smooth moving GPS route, and geofence pulse.
+ */
 export default function RadarCanvas({ subtle = false }) {
   const canvasRef = useRef(null);
 
@@ -11,16 +15,8 @@ export default function RadarCanvas({ subtle = false }) {
     const ctx = canvas.getContext('2d');
     let w = 0;
     let h = 0;
-    let sweep = 0;
+    let t = 0;
     let rafId = 0;
-
-    const nodes = Array.from({ length: 24 }, () => ({
-      x: Math.random(),
-      y: Math.random(),
-      vx: (Math.random() - 0.5) * 0.00035,
-      vy: (Math.random() - 0.5) * 0.00035,
-      r: 1.5 + Math.random() * 2.2,
-    }));
 
     const resize = () => {
       w = canvas.width = canvas.offsetWidth * window.devicePixelRatio;
@@ -30,55 +26,78 @@ export default function RadarCanvas({ subtle = false }) {
     window.addEventListener('resize', resize);
 
     const draw = () => {
+      t += 0.006;
       ctx.clearRect(0, 0, w, h);
-      const cx = w * 0.62;
-      const cy = h * 0.48;
-      const maxR = Math.min(w, h) * 0.44;
 
-      ctx.strokeStyle = 'rgba(34, 211, 238, 0.08)';
-      ctx.lineWidth = 1 * window.devicePixelRatio;
-      for (let i = 1; i <= 4; i++) {
+      const dpr = window.devicePixelRatio;
+      const step = 64 * dpr;
+
+      // Subtle architectural grid
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+      ctx.lineWidth = 1 * dpr;
+      for (let x = 0; x < w; x += step) {
         ctx.beginPath();
-        ctx.arc(cx, cy, (maxR / 4) * i, 0, Math.PI * 2);
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 0; y < h; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
         ctx.stroke();
       }
 
-      sweep += 0.008;
-      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, maxR);
-      grad.addColorStop(0, 'rgba(34, 211, 238, 0.14)');
-      grad.addColorStop(1, 'rgba(34, 211, 238, 0)');
-      ctx.fillStyle = grad;
+      // Smooth curved GPS route path
+      const startX = w * 0.48;
+      const startY = h * 0.78;
+      const cp1X = w * 0.58;
+      const cp1Y = h * 0.42;
+      const cp2X = w * 0.78;
+      const cp2Y = h * 0.58;
+      const endX = w * 0.9;
+      const endY = h * 0.22;
+
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.22)';
+      ctx.lineWidth = 2 * dpr;
       ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, maxR, sweep, sweep + 0.55);
-      ctx.closePath();
+      ctx.moveTo(startX, startY);
+      ctx.bezierCurveTo(cp1X, cp1Y, cp2X, cp2Y, endX, endY);
+      ctx.stroke();
+
+      // Animated vehicle position along cubic bezier
+      const u = (Math.sin(t) + 1) / 2;
+      const inv = 1 - u;
+      const px =
+        inv * inv * inv * startX +
+        3 * inv * inv * u * cp1X +
+        3 * inv * u * u * cp2X +
+        u * u * u * endX;
+      const py =
+        inv * inv * inv * startY +
+        3 * inv * inv * u * cp1Y +
+        3 * inv * u * u * cp2Y +
+        u * u * u * endY;
+
+      // Geofence ring at destination
+      const pulseR = (18 + ((t * 28) % 26)) * dpr;
+      const alpha = Math.max(0, 0.35 - ((t * 28) % 26) / 75);
+      ctx.strokeStyle = `rgba(16, 185, 129, ${alpha})`;
+      ctx.lineWidth = 1.5 * dpr;
+      ctx.beginPath();
+      ctx.arc(endX, endY, pulseR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Live tracker dot
+      ctx.fillStyle = '#10B981';
+      ctx.beginPath();
+      ctx.arc(px, py, 5 * dpr, 0, Math.PI * 2);
       ctx.fill();
 
-      nodes.forEach((n, idx) => {
-        n.x = (n.x + n.vx + 1) % 1;
-        n.y = (n.y + n.vy + 1) % 1;
-        const px = n.x * w;
-        const py = n.y * h;
-
-        ctx.fillStyle = idx % 5 === 0 ? 'rgba(16, 185, 129, 0.65)' : 'rgba(34, 211, 238, 0.5)';
-        ctx.beginPath();
-        ctx.arc(px, py, n.r * window.devicePixelRatio, 0, Math.PI * 2);
-        ctx.fill();
-
-        for (let j = idx + 1; j < nodes.length; j++) {
-          const o = nodes[j];
-          const dx = px - o.x * w;
-          const dy = py - o.y * h;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 170 * window.devicePixelRatio) {
-            ctx.strokeStyle = `rgba(34, 211, 238, ${(1 - dist / (170 * window.devicePixelRatio)) * 0.14})`;
-            ctx.beginPath();
-            ctx.moveTo(px, py);
-            ctx.lineTo(o.x * w, o.y * h);
-            ctx.stroke();
-          }
-        }
-      });
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+      ctx.beginPath();
+      ctx.arc(px, py, 14 * dpr, 0, Math.PI * 2);
+      ctx.fill();
 
       rafId = requestAnimationFrame(draw);
     };
