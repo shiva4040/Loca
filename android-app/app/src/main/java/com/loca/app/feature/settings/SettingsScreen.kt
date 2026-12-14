@@ -789,37 +789,67 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(20.dp))
                 }
 
-                // 6. About Product
+                // 6. Minimal Developer Credit
                 item {
-                    Text(
-                        text = "ABOUT PRODUCT",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 1.sp,
-                            color = Color(0xFF6B7280)
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
                     Surface(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                val intent = Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://github.com/shiva4040")
+                                )
+                                context.startActivity(intent)
+                            },
                         shape = RoundedCornerShape(16.dp),
                         color = Color.White,
                         shadowElevation = 1.dp,
                         border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text("Loca Safety Platform", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
-                            Text("Version ${AppUpdateChecker.getCurrentVersionName(context)} · 100% Native Kotlin Edition", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6B7280))
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Real-time family location sharing, crash & phone-drop detection, geofencing, driving analytics, and instant SOS alerts.",
-                                style = MaterialTheme.typography.bodyMedium.copy(color = Color(0xFF6B7280))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(LocaColors.Life360PurpleLight),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Code,
+                                        contentDescription = "GitHub",
+                                        tint = LocaColors.Life360Purple,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Column {
+                                    Text(
+                                        text = "Developed by Shiva",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = LocaColors.TextDark
+                                    )
+                                    Text(
+                                        text = "github.com/shiva4040",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = LocaColors.Life360Purple
+                                    )
+                                }
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.OpenInNew,
+                                contentDescription = "Open GitHub",
+                                tint = Color(0xFF9CA3AF),
+                                modifier = Modifier.size(18.dp)
                             )
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = Color(0xFFF3F4F6))
-                            Text("Created & Engineered by Shiva (@shiva4040)", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = LocaColors.Life360Purple)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text("Web Portal: https://locaapp.vercel.app", style = MaterialTheme.typography.bodySmall, color = Color(0xFF6B7280))
-                            Text("Backend: Python FastAPI + WebSockets + SQL", style = MaterialTheme.typography.bodySmall, color = Color(0xFF6B7280))
                         }
                     }
                 }

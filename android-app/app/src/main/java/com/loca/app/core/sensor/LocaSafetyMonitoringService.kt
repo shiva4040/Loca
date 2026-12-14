@@ -48,13 +48,9 @@ class LocaSafetyMonitoringService : Service() {
                 val intent = Intent(context, LocaSafetyMonitoringService::class.java).apply {
                     action = ACTION_START
                 }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.startForegroundService(intent)
-                } else {
-                    context.startService(intent)
-                }
+                context.startService(intent)
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to start LocaSafetyMonitoringService: ${e.message}", e)
+                Log.w(TAG, "LocaSafetyMonitoringService start skipped in background: ${e.message}")
             }
         }
 
@@ -148,36 +144,12 @@ class LocaSafetyMonitoringService : Service() {
             return
         }
 
-        val capabilities = app.impactRepository.capabilityReport.value
-        val isDegraded = capabilities.isDegraded
-
-        // 1. Start foreground service with persistent notification
-        val notification = LocaNotificationHelper.buildSafetyMonitoringNotification(
-            context = this,
-            isDegraded = isDegraded
-        )
-
+        // Do NOT post a persistent "LOCA Safety Monitoring" notification in the drawer;
+        // notifications are shown only when a real impact or family alert occurs.
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                ServiceCompat.startForeground(
-                    this,
-                    LocaNotificationHelper.NOTIFICATION_ID_SAFETY_MONITORING,
-                    notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-                )
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ServiceCompat.startForeground(
-                    this,
-                    LocaNotificationHelper.NOTIFICATION_ID_SAFETY_MONITORING,
-                    notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-                )
-            } else {
-                startForeground(LocaNotificationHelper.NOTIFICATION_ID_SAFETY_MONITORING, notification)
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error starting foreground service: ${e.message}", e)
-        }
+            androidx.core.app.NotificationManagerCompat.from(this)
+                .cancel(LocaNotificationHelper.NOTIFICATION_ID_SAFETY_MONITORING)
+        } catch (_: Exception) { }
 
         // 2. Acquire partial WakeLock to prevent CPU sleep when phone screen is turned off
         try {
@@ -200,7 +172,7 @@ class LocaSafetyMonitoringService : Service() {
         }
 
         _isServiceRunning.value = true
-        Log.i(TAG, "LocaSafetyMonitoringService is ACTIVE (Degraded: $isDegraded)")
+        Log.i(TAG, "LocaSafetyMonitoringService is ACTIVE (silent background mode)")
     }
 
     private fun stopMonitoringSession() {

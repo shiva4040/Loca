@@ -206,10 +206,10 @@ def app_version():
     return {
         "success": True,
         "data": {
-            "versionName": "2.5.3",
-            "versionCode": 10,
+            "versionName": "2.5.4",
+            "versionCode": 11,
             "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-            "releaseNotes": "v2.5.3: Fixed CI keystore path so every APK shares the permanent SHA-1 for Google Sign-In & seamless updates.",
+            "releaseNotes": "v2.5.4: Clean minimal Settings footer with Developed by Shiva & GitHub link.",
         },
     }
 
