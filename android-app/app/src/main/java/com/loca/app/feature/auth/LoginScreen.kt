@@ -291,10 +291,14 @@ fun LoginScreen(
                                         viewModel.setError("Unexpected Google credential type")
                                     }
                                 } catch (e: Exception) {
-                                    viewModel.setError(
-                                        e.message?.takeIf { it.isNotBlank() }
-                                            ?: "No Google account available. Sign in to Google on this phone or use Email Login."
-                                    )
+                                    val rawMsg = e.message.orEmpty()
+                                    val friendly = when {
+                                        rawMsg.contains("16") || rawMsg.contains("Reauth", ignoreCase = true) ->
+                                            "Google Sign-In Error 16: Set a Web Application Client ID in GOOGLE_WEB_CLIENT_ID and register this APK's SHA-1 in Google Cloud Console."
+                                        rawMsg.isNotBlank() -> rawMsg
+                                        else -> "Google Sign-In failed. Use Email or 1-Tap Demo Login."
+                                    }
+                                    viewModel.setError(friendly)
                                 }
                             }
                         },

@@ -54,6 +54,7 @@ jobs:
           ./gradlew :app:testDebugUnitTest :app:assembleDebug --stacktrace
           mkdir -p dist-apk
           cp android-app/app/build/outputs/apk/debug/loca-debug.apk dist-apk/loca.apk
+          keytool -printcert -jarfile dist-apk/loca.apk | grep -E "SHA1:|SHA256:" || true
       - name: Upload loca.apk Artifact
         uses: actions/upload-artifact@v4
         with:
