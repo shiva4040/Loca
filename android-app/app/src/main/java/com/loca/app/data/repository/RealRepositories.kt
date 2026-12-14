@@ -125,6 +125,33 @@ class RealAuthRepository(
         }
     }
 
+    override suspend fun requestPasswordReset(email: String): Result<String> {
+        return try {
+            val payload = JSONObject().apply {
+                put("email", email.trim())
+            }
+            val res = networkService.apiPost("/auth/forgot-password", payload)
+            val code = res.optString("verificationCode", "")
+            Result.success(code)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun resetPassword(email: String, otp: String, newPassword: String): Result<Unit> {
+        return try {
+            val payload = JSONObject().apply {
+                put("email", email.trim())
+                put("otp", otp.trim())
+                put("newPassword", newPassword)
+            }
+            networkService.apiPost("/auth/reset-password", payload)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
     private fun completeAuthSession(res: JSONObject): User {
         val userObj = res.getJSONObject("user")
         val accessToken = res.getString("accessToken")

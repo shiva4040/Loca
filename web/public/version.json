@@ -1,6 +1,6 @@
 {
-  "versionName": "2.5.1",
-  "versionCode": 8,
+  "versionName": "2.5.2",
+  "versionCode": 9,
   "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-  "releaseNotes": "v2.5.1: Silent monitoring notification, strict drop thresholds, family circle impact broadcast, haptics, fluid animations, & Shiva credits."
+  "releaseNotes": "v2.5.2: Permanent keystore signing for seamless Google Sign-In & in-app updates, plus Forgot Password & Google Account Recovery."
 }

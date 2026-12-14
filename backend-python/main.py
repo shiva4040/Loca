@@ -1,5 +1,7 @@
 import json
 import os
+import secrets
+import time
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -109,6 +111,16 @@ class LoginReq(BaseModel):
     password: str
 
 
+class ForgotPasswordReq(BaseModel):
+    email: str = Field(min_length=3)
+
+
+class ResetPasswordReq(BaseModel):
+    email: str = Field(min_length=3)
+    otp: str = Field(min_length=4, max_length=10)
+    newPassword: str = Field(min_length=8)
+
+
 class GoogleAuthReq(BaseModel):
     idToken: str = Field(min_length=10)
 
@@ -194,10 +206,10 @@ def app_version():
     return {
         "success": True,
         "data": {
-            "versionName": "2.5.1",
-            "versionCode": 8,
+            "versionName": "2.5.2",
+            "versionCode": 9,
             "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-            "releaseNotes": "v2.5.1: Silent monitoring notification, strict drop thresholds, family circle impact broadcast, haptics, fluid animations, & Shiva credits.",
+            "releaseNotes": "v2.5.2: Permanent keystore signing for seamless Google Sign-In & in-app updates, plus Forgot Password & Google Account Recovery.",
         },
     }
 
@@ -274,6 +286,78 @@ def login(body: LoginReq):
                 "refreshToken": create_refresh_token(user["id"]),
             },
         }
+    finally:
+        conn.close()
+
+
+@app.post("/api/auth/forgot-password")
+def forgot_password(body: ForgotPasswordReq):
+    email = body.email.strip().lower()
+    conn = get_connection()
+    try:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS password_reset_otps (
+                email TEXT PRIMARY KEY,
+                otp TEXT NOT NULL,
+                expires_at INTEGER NOT NULL
+            )
+            """
+        )
+        user = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+        if not user:
+            raise HTTPException(status_code=404, detail="No Loca account found with that email")
+
+        otp = f"{secrets.randbelow(900000) + 100000}"
+        expires_at = int(time.time()) + 600
+        conn.execute(
+            "INSERT OR REPLACE INTO password_reset_otps (email, otp, expires_at) VALUES (?, ?, ?)",
+            (email, otp, expires_at),
+        )
+        conn.commit()
+        return {
+            "success": True,
+            "data": {
+                "message": "6-digit verification code generated for your Loca account.",
+                "verificationCode": otp,
+                "expiresInSeconds": 600,
+            },
+        }
+    finally:
+        conn.close()
+
+
+@app.post("/api/auth/reset-password")
+def reset_password(body: ResetPasswordReq):
+    email = body.email.strip().lower()
+    otp = body.otp.strip()
+    conn = get_connection()
+    try:
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS password_reset_otps (
+                email TEXT PRIMARY KEY,
+                otp TEXT NOT NULL,
+                expires_at INTEGER NOT NULL
+            )
+            """
+        )
+        row = conn.execute(
+            "SELECT otp, expires_at FROM password_reset_otps WHERE email = ?",
+            (email,),
+        ).fetchone()
+        if not row or row["otp"] != otp:
+            raise HTTPException(status_code=400, detail="Invalid verification code")
+        if int(time.time()) > int(row["expires_at"]):
+            raise HTTPException(status_code=400, detail="Verification code expired. Request a new one.")
+
+        conn.execute(
+            "UPDATE users SET password_hash = ? WHERE email = ?",
+            (hash_password(body.newPassword), email),
+        )
+        conn.execute("DELETE FROM password_reset_otps WHERE email = ?", (email,))
+        conn.commit()
+        return {"success": True, "data": {"message": "Password reset successfully. You can now log in."}}
     finally:
         conn.close()
 

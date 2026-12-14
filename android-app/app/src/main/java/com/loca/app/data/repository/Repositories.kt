@@ -138,6 +138,10 @@ interface AuthRepository {
     suspend fun loginWithGoogle(idToken: String): Result<User> =
         Result.failure(UnsupportedOperationException("Google sign-in not configured"))
     suspend fun signup(name: String, email: String, password: String): Result<User>
+    suspend fun requestPasswordReset(email: String): Result<String> =
+        Result.failure(UnsupportedOperationException("Password reset not configured"))
+    suspend fun resetPassword(email: String, otp: String, newPassword: String): Result<Unit> =
+        Result.failure(UnsupportedOperationException("Password reset not configured"))
     suspend fun logout()
     suspend fun updateProfile(name: String): Result<User>
     suspend fun updateProfileFull(

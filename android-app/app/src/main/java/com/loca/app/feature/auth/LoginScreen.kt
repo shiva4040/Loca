@@ -1,5 +1,7 @@
 package com.loca.app.feature.auth
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -222,7 +224,159 @@ fun LoginScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Spacer(modifier = Modifier.height(20.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    var showForgotPasswordDialog by remember { mutableStateOf(false) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(
+                            onClick = { showForgotPasswordDialog = true },
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                        ) {
+                            Text(
+                                text = "Forgot Password?",
+                                color = LocaColors.Life360Purple,
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                            )
+                        }
+                    }
+
+                    if (showForgotPasswordDialog) {
+                        var resetEmail by remember { mutableStateOf(uiState.email) }
+                        var resetOtp by remember { mutableStateOf("") }
+                        var resetNewPassword by remember { mutableStateOf("") }
+                        var codeSent by remember { mutableStateOf(false) }
+                        var dialogMsg by remember { mutableStateOf<String?>(null) }
+                        var dialogIsError by remember { mutableStateOf(false) }
+                        var isSubmitting by remember { mutableStateOf(false) }
+
+                        AlertDialog(
+                            onDismissRequest = { if (!isSubmitting) showForgotPasswordDialog = false },
+                            containerColor = Color.White,
+                            title = {
+                                Text(
+                                    text = "Reset Password",
+                                    fontWeight = FontWeight.Bold,
+                                    color = LocaColors.TextDark
+                                )
+                            },
+                            text = {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text(
+                                        text = "Verify your Loca account email with a 6-digit code, or open Google Account Recovery for your Google password.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color(0xFF6B7280)
+                                    )
+                                    OutlinedTextField(
+                                        value = resetEmail,
+                                        onValueChange = { resetEmail = it },
+                                        label = { Text("Email Address") },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    if (codeSent) {
+                                        OutlinedTextField(
+                                            value = resetOtp,
+                                            onValueChange = { resetOtp = it },
+                                            label = { Text("6-Digit Verification Code") },
+                                            singleLine = true,
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        OutlinedTextField(
+                                            value = resetNewPassword,
+                                            onValueChange = { resetNewPassword = it },
+                                            label = { Text("New Password (min 8 chars)") },
+                                            singleLine = true,
+                                            visualTransformation = PasswordVisualTransformation(),
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                    dialogMsg?.let { msg ->
+                                        Text(
+                                            text = msg,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = if (dialogIsError) Color(0xFFDC2626) else LocaColors.SafetyGreen
+                                        )
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            val recoveryIntent = Intent(
+                                                Intent.ACTION_VIEW,
+                                                Uri.parse("https://accounts.google.com/signin/recovery")
+                                            )
+                                            context.startActivity(recoveryIntent)
+                                        },
+                                        shape = PillShape,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Google Account Recovery (SMS/Email)", fontSize = 12.sp)
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                Button(
+                                    enabled = !isSubmitting,
+                                    colors = ButtonDefaults.buttonColors(containerColor = LocaColors.Life360Purple),
+                                    onClick = {
+                                        isSubmitting = true
+                                        dialogMsg = null
+                                        if (!codeSent) {
+                                            viewModel.requestPasswordReset(
+                                                email = resetEmail,
+                                                onCodeReady = { devOtp ->
+                                                    isSubmitting = false
+                                                    codeSent = true
+                                                    dialogIsError = false
+                                                    dialogMsg = if (devOtp.isNotBlank()) {
+                                                        "Verification code: $devOtp (valid 10 mins)"
+                                                    } else {
+                                                        "Verification code sent. Enter it below."
+                                                    }
+                                                },
+                                                onError = { err ->
+                                                    isSubmitting = false
+                                                    dialogIsError = true
+                                                    dialogMsg = err
+                                                }
+                                            )
+                                        } else {
+                                            viewModel.resetPassword(
+                                                email = resetEmail,
+                                                otp = resetOtp,
+                                                newPassword = resetNewPassword,
+                                                onSuccess = {
+                                                    isSubmitting = false
+                                                    showForgotPasswordDialog = false
+                                                },
+                                                onError = { err ->
+                                                    isSubmitting = false
+                                                    dialogIsError = true
+                                                    dialogMsg = err
+                                                }
+                                            )
+                                        }
+                                    }
+                                ) {
+                                    Text(if (!codeSent) "Send Code" else "Reset Password", color = Color.White)
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(
+                                    enabled = !isSubmitting,
+                                    onClick = { showForgotPasswordDialog = false }
+                                ) {
+                                    Text("Cancel", color = Color(0xFF6B7280))
+                                }
+                            }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     // Login Button
                     Button(

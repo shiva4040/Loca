@@ -143,4 +143,47 @@ class AuthViewModel(
             }
         }
     }
+
+    fun requestPasswordReset(email: String, onCodeReady: (String) -> Unit, onError: (String) -> Unit) {
+        val cleanEmail = email.trim()
+        if (cleanEmail.isBlank() || !cleanEmail.contains("@")) {
+            onError("Please enter a valid email address")
+            return
+        }
+        viewModelScope.launch {
+            val result = authRepository.requestPasswordReset(cleanEmail)
+            if (result.isSuccess) {
+                onCodeReady(result.getOrDefault(""))
+            } else {
+                onError(result.exceptionOrNull()?.message?.takeIf { it.isNotBlank() } ?: "Could not generate reset code")
+            }
+        }
+    }
+
+    fun resetPassword(email: String, otp: String, newPassword: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
+        if (otp.trim().length < 4) {
+            onError("Enter the 6-digit verification code")
+            return
+        }
+        if (newPassword.length < 8) {
+            onError("New password must be at least 8 characters")
+            return
+        }
+        viewModelScope.launch {
+            val result = authRepository.resetPassword(email.trim(), otp.trim(), newPassword)
+            if (result.isSuccess) {
+                _uiState.update {
+                    it.copy(
+                        email = email.trim(),
+                        password = "",
+                        errorMessage = null,
+                        successMessage = "Password reset successfully! Please log in with your new password."
+                    )
+                }
+                onSuccess()
+            } else {
+                onError(result.exceptionOrNull()?.message?.takeIf { it.isNotBlank() } ?: "Password reset failed")
+            }
+        }
+    }
 }
