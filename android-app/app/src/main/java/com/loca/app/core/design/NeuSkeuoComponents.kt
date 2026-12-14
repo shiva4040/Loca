@@ -269,19 +269,6 @@ fun NeuIconButton(
             ),
         contentAlignment = Alignment.Center
     ) {
-        // Skeuomorphic subtle top gloss sheen
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.48f)
-                .align(Alignment.TopCenter)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0x33FFFFFF), Color.Transparent)
-                    )
-                )
-        )
-
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
@@ -377,22 +364,6 @@ fun NeuButton(
             .padding(horizontal = 18.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        // Skeuomorphic Top Half Specular Gloss Highlight
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .drawBehind {
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(Color(0x40FFFFFF), Color(0x05FFFFFF), Color.Transparent),
-                            startY = 0f,
-                            endY = size.height * 0.55f
-                        ),
-                        size = Size(size.width, size.height * 0.55f)
-                    )
-                }
-        )
-
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
@@ -471,22 +442,6 @@ fun NeuPill(
             )
             .padding(horizontal = 14.dp, vertical = 9.dp)
     ) {
-        // Specular top gloss
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .drawBehind {
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            listOf(Color(0x35FFFFFF), Color.Transparent),
-                            startY = 0f,
-                            endY = size.height * 0.5f
-                        ),
-                        size = Size(size.width, size.height * 0.5f)
-                    )
-                }
-        )
-
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp)
@@ -611,21 +566,6 @@ fun NeuSosButton(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            // Specular light crescent reflection on upper dome
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(0.75f)
-                    .fillMaxHeight(0.38f)
-                    .align(Alignment.TopCenter)
-                    .padding(top = 4.dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color(0x88FFFFFF), Color(0x10FFFFFF), Color.Transparent)
-                        )
-                    )
-            )
-
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center

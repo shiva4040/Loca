@@ -1,6 +1,6 @@
 {
-  "versionName": "2.4.8",
-  "versionCode": 5,
+  "versionName": "2.4.9",
+  "versionCode": 6,
   "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-  "releaseNotes": "Compiled with new Google Web Application Client ID for Google Sign-In."
+  "releaseNotes": "Removed white gloss strips from all buttons, pills, and SOS controls for a clean modern UI."
 }

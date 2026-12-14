@@ -3,14 +3,31 @@ import RadarCanvas from '../components/RadarCanvas.jsx';
 
 const VERSIONS = [
   {
-    version: 'v2.4.6',
+    version: 'v2.4.9',
     tag: 'LATEST',
     tagClass: 'latest',
     commit: 'release',
-    title: 'Full A-to-Z Modern UI Redesign & loca.apk',
+    title: 'Clean Modern Buttons & Full UI Polish (loca.apk)',
     tags: ['latest', 'safety', 'maps'],
     featured: true,
     downloadUrl: 'https://github.com/shiva4040/Loca/releases/latest/download/loca.apk',
+    summary:
+      'Removes all legacy white gloss strips from SOS, Login, Pill, and Icon buttons for a crisp, modern Material 3 look.',
+    changelog: [
+      'Removed specular gloss strips from NeuButton, NeuIconButton, NeuPill, and SOS Orb',
+      'Clean solid-tone elevated buttons and crisp hairline borders across all screens',
+    ],
+    meta: ['Target SDK: 34 · Min SDK: 26', 'File: loca.apk'],
+  },
+  {
+    version: 'v2.4.6',
+    tag: 'STABLE',
+    tagClass: 'stable',
+    commit: 'release',
+    title: 'Full A-to-Z Modern UI Redesign & loca.apk',
+    tags: ['safety', 'maps'],
+    featured: false,
+    downloadUrl: 'https://github.com/shiva4040/Loca/releases/download/v2.4.6/loca.apk',
     summary:
       'Complete modern visual polish across every Android screen, card, floating control, and button with crisp borders and high contrast.',
     changelog: [
