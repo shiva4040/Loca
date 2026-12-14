@@ -183,10 +183,10 @@ def app_version():
     return {
         "success": True,
         "data": {
-            "versionName": "2.4.4",
-            "versionCode": 2,
+            "versionName": "2.4.8",
+            "versionCode": 5,
             "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-            "releaseNotes": "Fixed demo login, Google Sign-In sheet fallback, modern Loca icon, and loca.apk release.",
+            "releaseNotes": "Compiled with new Google Web Application Client ID for Google Sign-In.",
         },
     }
 

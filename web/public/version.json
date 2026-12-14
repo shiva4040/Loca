@@ -1,6 +1,6 @@
 {
-  "versionName": "2.4.7",
-  "versionCode": 4,
+  "versionName": "2.4.8",
+  "versionCode": 5,
   "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-  "releaseNotes": "Life360-style Phone Drop notification & safety check-in alert."
+  "releaseNotes": "Compiled with new Google Web Application Client ID for Google Sign-In."
 }
