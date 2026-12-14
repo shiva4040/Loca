@@ -2,7 +2,7 @@ package com.loca.app.data.network
 
 object NetworkConfig {
     const val PORT = 4000
-    const val PRODUCTION_HOST = "loca-backend-hkhk.onrender.com"
+    const val PRODUCTION_HOST = "loca-fm4y.onrender.com"
 
     // Candidates: Render production backend, LAN IPs, Android emulator loopback, adb reverse
     val CANDIDATE_HOSTS = listOf(
