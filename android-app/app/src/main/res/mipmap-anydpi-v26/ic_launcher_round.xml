@@ -3,13 +3,24 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Deep Obsidian Canvas -->
     <path
-        android:fillColor="#0A0D14"
+        android:fillColor="#09090B"
         android:pathData="M0,0h108v108h-108z" />
+    <!-- Outer Safety Pulse Ring -->
     <path
-        android:fillColor="#3B82F6"
-        android:pathData="M54,24C41.85,24 32,33.85 32,46C32,62.5 54,84 54,84S76,62.5 76,46C76,33.85 66.15,24 54,24ZM54,54C49.58,54 46,50.42 46,46C46,41.58 49.58,38 54,38C58.42,38 62,41.58 62,46C62,50.42 58.42,54 54,54Z" />
+        android:fillColor="#1A10B981"
+        android:pathData="M54,18A36,36 0 1,0 54,90A36,36 0 1,0 54,18Z" />
+    <!-- Emerald Inner Halo -->
+    <path
+        android:fillColor="#3310B981"
+        android:pathData="M54,26A28,28 0 1,0 54,82A28,28 0 1,0 54,26Z" />
+    <!-- Modern Crisp Location Pin -->
     <path
         android:fillColor="#10B981"
-        android:pathData="M54,40a6,6 0 1,0 0.001,0z" />
+        android:pathData="M54,28C43.5,28 35,36.5 35,47C35,61.25 54,80 54,80S73,61.25 73,47C73,36.5 64.5,28 54,28Z" />
+    <!-- Pure White Inner Core -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,40A7,7 0 1,0 54,54A7,7 0 1,0 54,40Z" />
 </vector>

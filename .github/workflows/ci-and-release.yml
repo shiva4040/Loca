@@ -45,24 +45,22 @@ jobs:
           java-version: '17'
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Run Android unit tests & build APKs
+      - name: Run Android unit tests & build loca.apk
         env:
           ORG_GRADLE_PROJECT_GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
           ORG_GRADLE_PROJECT_GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         run: |
           chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease --stacktrace
-      - name: Upload APK Artifacts
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug --stacktrace
+          mkdir -p dist-apk
+          cp android-app/app/build/outputs/apk/debug/loca-debug.apk dist-apk/loca.apk
+      - name: Upload loca.apk Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: loca-android-apks
-          path: |
-            android-app/app/build/outputs/apk/debug/app-debug.apk
-            android-app/app/build/outputs/apk/release/app-release-unsigned.apk
+          name: loca-apk
+          path: dist-apk/loca.apk
       - name: Publish GitHub Release on Tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            android-app/app/build/outputs/apk/debug/app-debug.apk
-            android-app/app/build/outputs/apk/release/app-release-unsigned.apk
+          files: dist-apk/loca.apk

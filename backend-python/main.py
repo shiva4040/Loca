@@ -46,9 +46,24 @@ class ConnectionManager:
 ws_manager = ConnectionManager()
 
 
+def seed_demo_user() -> None:
+    conn = get_connection()
+    try:
+        existing = conn.execute("SELECT id FROM users WHERE email = ?", ("demo@loca.app",)).fetchone()
+        if not existing:
+            conn.execute(
+                "INSERT INTO users (id, name, email, password_hash, member_id) VALUES (?, ?, ?, ?, ?)",
+                (str(uuid.uuid4()), "Demo User", "demo@loca.app", hash_password("Password123!"), "LOC-DEMO-0001"),
+            )
+            conn.commit()
+    finally:
+        conn.close()
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_database()
+    seed_demo_user()
     yield
 
 
@@ -168,10 +183,10 @@ def app_version():
     return {
         "success": True,
         "data": {
-            "versionName": "2.4.0",
-            "versionCode": 1,
-            "downloadUrl": "https://locaapp.vercel.app/downloads",
-            "releaseNotes": "Google Auth, Screen-Off Auto-Logout, In-App Update, and Phone-Drop Alert.",
+            "versionName": "2.4.4",
+            "versionCode": 2,
+            "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
+            "releaseNotes": "Fixed demo login, Google Sign-In sheet fallback, modern Loca icon, and loca.apk release.",
         },
     }
 

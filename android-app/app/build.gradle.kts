@@ -26,8 +26,9 @@ android {
         applicationId = "com.loca.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "2.4.0"
+        versionCode = 2
+        versionName = "2.4.4"
+        base.archivesName.set("loca")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {

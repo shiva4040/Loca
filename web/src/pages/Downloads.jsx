@@ -3,13 +3,32 @@ import RadarCanvas from '../components/RadarCanvas.jsx';
 
 const VERSIONS = [
   {
-    version: 'v2.4.0',
+    version: 'v2.4.4',
     tag: 'LATEST',
     tagClass: 'latest',
+    commit: 'release',
+    title: 'Modern Loca Icon, Fixed Google & Demo Login, & loca.apk',
+    tags: ['latest', 'safety', 'maps'],
+    featured: true,
+    downloadUrl: 'https://github.com/shiva4040/Loca/releases/download/v2.4.4/loca.apk',
+    summary:
+      'Updates the Loca app icon, locks the official package filename to loca.apk, fixes 401 demo login, and adds Google Sign-In fallback.',
+    changelog: [
+      'Locked official Android release artifact filename to loca.apk',
+      'Updated adaptive launcher icon to modern obsidian & emerald spatial pin',
+      'Added GetSignInWithGoogleOption fallback & seeded demo@loca.app on backend',
+    ],
+    meta: ['Target SDK: 34 · Min SDK: 26', 'File: loca.apk'],
+  },
+  {
+    version: 'v2.4.0',
+    tag: 'STABLE',
+    tagClass: 'stable',
     commit: 'commit d0905bf',
     title: 'Interactive Google Street View & Adaptive Radius',
-    tags: ['latest', 'maps'],
-    featured: true,
+    tags: ['maps'],
+    featured: false,
+    downloadUrl: 'https://github.com/shiva4040/Loca/releases/download/v2.4.3/app-debug.apk',
     summary:
       'Introduces interactive Google Street View overlay with adaptive radius lookup, member-targeted panorama positioning, and clean lifecycle management.',
     changelog: [
@@ -176,16 +195,25 @@ export default function Downloads({ navigate }) {
                       <h2>{v.title}</h2>
                     </div>
                     <div className="version-actions">
-                      <button
-                        type="button"
-                        className={`btn ${v.featured ? 'btn-primary' : 'btn-ghost'}`}
-                        onClick={() => {
-                          setCopiedCmd(false);
-                          setModalVersion(v.version);
-                        }}
-                      >
-                        <span>Download {v.version}</span>
-                      </button>
+                      {v.downloadUrl ? (
+                        <a
+                          href={v.downloadUrl}
+                          className={`btn ${v.featured ? 'btn-primary' : 'btn-ghost'}`}
+                        >
+                          <span>Download loca.apk ({v.version})</span>
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          className={`btn ${v.featured ? 'btn-primary' : 'btn-ghost'}`}
+                          onClick={() => {
+                            setCopiedCmd(false);
+                            setModalVersion(v.version);
+                          }}
+                        >
+                          <span>Download {v.version}</span>
+                        </button>
+                      )}
                     </div>
                   </div>
 

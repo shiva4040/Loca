@@ -21,7 +21,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.loca.app.R
 import kotlinx.coroutines.launch
@@ -263,14 +265,22 @@ fun LoginScreen(
                             coroutineScope.launch {
                                 try {
                                     val credentialManager = CredentialManager.create(context)
-                                    val googleIdOption = GetGoogleIdOption.Builder()
-                                        .setFilterByAuthorizedAccounts(false)
-                                        .setServerClientId(clientId)
-                                        .build()
-                                    val request = GetCredentialRequest.Builder()
-                                        .addCredentialOption(googleIdOption)
-                                        .build()
-                                    val result = credentialManager.getCredential(context, request)
+                                    val result = try {
+                                        val googleIdOption = GetGoogleIdOption.Builder()
+                                            .setFilterByAuthorizedAccounts(false)
+                                            .setServerClientId(clientId)
+                                            .build()
+                                        credentialManager.getCredential(
+                                            context,
+                                            GetCredentialRequest.Builder().addCredentialOption(googleIdOption).build()
+                                        )
+                                    } catch (_: NoCredentialException) {
+                                        val signInWithGoogle = GetSignInWithGoogleOption.Builder(clientId).build()
+                                        credentialManager.getCredential(
+                                            context,
+                                            GetCredentialRequest.Builder().addCredentialOption(signInWithGoogle).build()
+                                        )
+                                    }
                                     val credential = result.credential
                                     if (credential is CustomCredential &&
                                         credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
@@ -281,7 +291,10 @@ fun LoginScreen(
                                         viewModel.setError("Unexpected Google credential type")
                                     }
                                 } catch (e: Exception) {
-                                    viewModel.setError(e.message ?: "Google Sign-In cancelled")
+                                    viewModel.setError(
+                                        e.message?.takeIf { it.isNotBlank() }
+                                            ?: "No Google account available. Sign in to Google on this phone or use Email Login."
+                                    )
                                 }
                             }
                         },
