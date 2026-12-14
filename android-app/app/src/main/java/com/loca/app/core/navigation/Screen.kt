@@ -16,8 +16,6 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector?
     data object History : Screen("history", "Location History", Icons.Rounded.History)
     data object Notifications : Screen("notifications", "Notifications", Icons.Rounded.Notifications)
     data object Settings : Screen("settings", "Settings", Icons.Rounded.Settings)
-    data object SensorDiagnostics : Screen("sensor_diagnostics", "Sensor Diagnostics", Icons.Rounded.Speed)
-    data object ImpactCenter : Screen("impact_center", "Impact Center", Icons.Rounded.Sensors)
 
     // Auth Destinations
     data object Login : Screen("login", "Log In", Icons.Rounded.Lock)

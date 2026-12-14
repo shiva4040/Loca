@@ -1,6 +1,6 @@
 {
-  "versionName": "2.5.0",
-  "versionCode": 7,
+  "versionName": "2.5.1",
+  "versionCode": 8,
   "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-  "releaseNotes": "v2.5.0 Multi-Platform Native Release: Android (Kotlin), iOS (SwiftUI), Desktop (Python Native), Web (React), and Python FastAPI + SQL."
+  "releaseNotes": "v2.5.1: Silent monitoring notification, strict drop thresholds, family circle impact broadcast, haptics, fluid animations, & Shiva credits."
 }

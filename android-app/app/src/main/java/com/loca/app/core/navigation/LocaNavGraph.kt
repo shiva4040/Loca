@@ -36,8 +36,12 @@ import com.loca.app.feature.members.MembersScreen
 import com.loca.app.feature.notifications.NotificationsScreen
 import com.loca.app.feature.places.PlacesScreen
 import com.loca.app.feature.safety.SafetyScreen
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import com.loca.app.feature.settings.SettingsScreen
-import com.loca.app.feature.diagnostics.SensorDiagnosticsScreen
 
 @Composable
 fun LocaNavGraph(
@@ -64,7 +68,19 @@ fun LocaNavGraph(
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            enterTransition = {
+                fadeIn(animationSpec = tween(220)) + slideInHorizontally(animationSpec = tween(260)) { it / 6 }
+            },
+            exitTransition = {
+                fadeOut(animationSpec = tween(180)) + slideOutHorizontally(animationSpec = tween(220)) { -it / 8 }
+            },
+            popEnterTransition = {
+                fadeIn(animationSpec = tween(220)) + slideInHorizontally(animationSpec = tween(260)) { -it / 6 }
+            },
+            popExitTransition = {
+                fadeOut(animationSpec = tween(180)) + slideOutHorizontally(animationSpec = tween(220)) { it / 6 }
+            }
         ) {
             // Authentication Routes
             composable(Screen.Login.route) {
@@ -115,9 +131,7 @@ fun LocaNavGraph(
 
             composable(Screen.Safety.route) {
                 SafetyScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    onNavigateToDiagnostics = { navController.navigate(Screen.SensorDiagnostics.route) },
-                    onNavigateToImpactCenter = { navController.navigate(Screen.ImpactCenter.route) }
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
 
@@ -159,24 +173,11 @@ fun LocaNavGraph(
             composable(Screen.Settings.route) {
                 SettingsScreen(
                     onNavigateBack = { navController.popBackStack() },
-                    onNavigateToDiagnostics = { navController.navigate(Screen.SensorDiagnostics.route) },
                     onLogout = {
                         navController.navigate(Screen.Login.route) {
                             popUpTo(0) { inclusive = true }
                         }
                     }
-                )
-            }
-
-            composable(Screen.SensorDiagnostics.route) {
-                SensorDiagnosticsScreen(
-                    onNavigateBack = { navController.popBackStack() }
-                )
-            }
-
-            composable(Screen.ImpactCenter.route) {
-                com.loca.app.feature.safety.ImpactCenterScreen(
-                    onNavigateBack = { navController.popBackStack() }
                 )
             }
         }

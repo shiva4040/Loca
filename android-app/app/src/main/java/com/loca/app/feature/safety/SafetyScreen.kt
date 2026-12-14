@@ -56,8 +56,6 @@ import java.util.Locale
 @Composable
 fun SafetyScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToDiagnostics: () -> Unit = {},
-    onNavigateToImpactCenter: () -> Unit = {},
     viewModel: SafetyViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -107,15 +105,6 @@ fun SafetyScreen(
                             style = MaterialTheme.typography.bodySmall.copy(color = LocaColors.TextDarkSecondary)
                         )
                     }
-                }
-
-                // Diagnostics Button
-                Life360FloatingIconButton(
-                    icon = Icons.Rounded.BugReport,
-                    contentDescription = "Sensor Diagnostics",
-                    onClick = onNavigateToDiagnostics,
-                    size = 38.dp
-                )
             }
 
             LazyColumn(
@@ -178,11 +167,9 @@ fun SafetyScreen(
                                     }
                                 }
 
-                                NeuButton(
-                                    text = "Impact Center",
-                                    onClick = onNavigateToImpactCenter,
-                                    isPrimary = true,
-                                    elevation = 4.dp
+                                StatusBadge(
+                                    text = "ACTIVE",
+                                    dotColor = LocaColors.SafetyGreen
                                 )
                             }
 
@@ -444,118 +431,6 @@ fun SafetyScreen(
                                     SensorChip("50 Hz", true)
                                 }
                             }
-                        }
-                    }
-                }
-
-                // 3b. Dedicated Impact Center Banner
-                item {
-                    GlassSurface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onNavigateToImpactCenter() },
-                        shape = GlassCardShape,
-                        backgroundColor = Color(0x3310B981),
-                        borderColor = LocaColors.SafetyGreen,
-                        borderWidth = 1.dp
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(42.dp)
-                                        .clip(androidx.compose.foundation.shape.CircleShape)
-                                        .background(LocaColors.SafetyGreen.copy(alpha = 0.25f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Sensors,
-                                        contentDescription = null,
-                                        tint = LocaColors.SafetyGreenLight,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(14.dp))
-                                Column {
-                                    Text(
-                                        text = "Impact Center",
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = LocaColors.TextPrimary
-                                    )
-                                    Text(
-                                        text = "Real-world drop detection, live telemetry & 20 test lab scenarios",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = LocaColors.TextSecondary
-                                    )
-                                }
-                            }
-                            Icon(
-                                imageVector = Icons.Rounded.ChevronRight,
-                                contentDescription = "Open Impact Center",
-                                tint = LocaColors.SafetyGreenLight
-                            )
-                        }
-                    }
-                }
-
-                // 3c. Dedicated Sensor Diagnostic Center Banner
-                item {
-                    GlassSurface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onNavigateToDiagnostics() },
-                        shape = GlassCardShape,
-                        backgroundColor = Color(0x333B82F6),
-                        borderColor = LocaColors.PrimaryBlueHover,
-                        borderWidth = 1.dp
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(42.dp)
-                                        .clip(androidx.compose.foundation.shape.CircleShape)
-                                        .background(LocaColors.PrimaryBlue.copy(alpha = 0.25f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Speed,
-                                        contentDescription = null,
-                                        tint = LocaColors.PrimaryBlueHover,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(14.dp))
-                                Column {
-                                    Text(
-                                        text = "Sensor Diagnostic Center",
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = LocaColors.TextPrimary
-                                    )
-                                    Text(
-                                        text = "Probe hardware sensors, trace pipeline & run simulations",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = LocaColors.TextSecondary
-                                    )
-                                }
-                            }
-                            Icon(
-                                imageVector = Icons.Rounded.ChevronRight,
-                                contentDescription = "Open Diagnostics",
-                                tint = LocaColors.PrimaryBlueHover
-                            )
                         }
                     }
                 }

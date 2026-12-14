@@ -823,8 +823,8 @@ fun HomeScreen(
                         )
                     },
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                color = Color(0xFFFBFDFF),
-                border = skeuoBevelBorder(width = 1.2.dp, lightColor = Color.White, darkColor = Color(0x3564748B))
+                color = Color.White,
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
             ) {
                 Column(
                     modifier = Modifier
@@ -853,8 +853,8 @@ fun HomeScreen(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    // 2. Life360 Tactile Category Pills (Members, Pets, Keys, Luggage)
-                    val categories = listOf("Members", "Pets", "Keys", "Luggage")
+                    // 2. Clean Functional Category Pills (Members, Places, Safety)
+                    val categories = listOf("Members", "Places", "Safety")
                     androidx.compose.foundation.lazy.LazyRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -862,34 +862,22 @@ fun HomeScreen(
                     ) {
                         items(categories) { category ->
                             val isSelected = selectedCategory == category
-                            val (pillBg, pillBorder, pillShadow, contentColor) = if (isSelected) {
-                                Quad(
-                                    Brush.verticalGradient(listOf(NeuColors.PurpleTop, NeuColors.PurpleMid, NeuColors.PurpleBottom)),
-                                    BorderStroke(1.dp, Color(0x88DDD6FE)),
-                                    NeuColors.PurpleShadow,
-                                    Color.White
-                                )
-                            } else {
-                                Quad(
-                                    neuConvexBrush(),
-                                    skeuoBevelBorder(width = 0.8.dp),
-                                    NeuColors.ShadowDarkSoft,
-                                    Color(0xFF374151)
-                                )
-                            }
+                            val pillBg = if (isSelected) LocaColors.Life360Purple else Color(0xFFF8FAFC)
+                            val pillBorder = if (isSelected) BorderStroke(1.dp, LocaColors.Life360Purple) else BorderStroke(1.dp, Color(0xFFE2E8F0))
+                            val contentColor = if (isSelected) Color.White else Color(0xFF374151)
 
                             Row(
                                 modifier = Modifier
-                                    .shadow(
-                                        elevation = if (isSelected) 4.dp else 2.dp,
-                                        shape = PillShape,
-                                        ambientColor = pillShadow,
-                                        spotColor = pillShadow
-                                    )
                                     .clip(PillShape)
                                     .background(pillBg)
                                     .border(pillBorder, PillShape)
-                                    .clickable { selectedCategory = category }
+                                    .clickable {
+                                        when (category) {
+                                            "Places" -> onNavigateToPlaces()
+                                            "Safety" -> onNavigateToSafety()
+                                            else -> selectedCategory = category
+                                        }
+                                    }
                                     .padding(horizontal = 14.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -897,9 +885,8 @@ fun HomeScreen(
                                 Icon(
                                     imageVector = when (category) {
                                         "Members" -> Icons.Rounded.People
-                                        "Pets" -> Icons.Rounded.Pets
-                                        "Keys" -> Icons.Rounded.VpnKey
-                                        else -> Icons.Rounded.Luggage
+                                        "Places" -> Icons.Rounded.Place
+                                        else -> Icons.Rounded.Shield
                                     },
                                     contentDescription = null,
                                     tint = contentColor,

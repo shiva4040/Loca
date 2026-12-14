@@ -26,8 +26,8 @@ android {
         applicationId = "com.loca.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 7
-        versionName = "2.5.0"
+        versionCode = 8
+        versionName = "2.5.1"
         base.archivesName.set("loca")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

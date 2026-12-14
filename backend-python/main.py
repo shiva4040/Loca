@@ -132,6 +132,17 @@ class SosReq(BaseModel):
     message: str = "Emergency SOS triggered"
 
 
+class ImpactEventReq(BaseModel):
+    id: str | None = None
+    circleId: str | None = None
+    eventType: str = "POSSIBLE_PHONE_DROP"
+    severity: str = "MODERATE"
+    confidenceScore: float = 0.75
+    latitude: float | None = None
+    longitude: float | None = None
+    evidenceSummary: str = "Impact detected"
+
+
 @app.get("/api/health")
 @app.get("/health")
 def health():
@@ -183,10 +194,10 @@ def app_version():
     return {
         "success": True,
         "data": {
-            "versionName": "2.5.0",
-            "versionCode": 7,
+            "versionName": "2.5.1",
+            "versionCode": 8,
             "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-            "releaseNotes": "v2.5.0 Multi-Platform Native Release: Android (Kotlin), iOS (SwiftUI), Desktop (Native), Web (React), and Python FastAPI + SQL.",
+            "releaseNotes": "v2.5.1: Silent monitoring notification, strict drop thresholds, family circle impact broadcast, haptics, fluid animations, & Shiva credits.",
         },
     }
 
@@ -398,6 +409,41 @@ async def trigger_sos(body: SosReq, user: dict = Depends(get_current_user)):
         },
     )
     return {"success": True, "data": {"id": sos_id, "status": "ACTIVE"}}
+
+
+@app.post("/api/v1/impact/events", status_code=201)
+@app.post("/api/impact/events", status_code=201)
+async def record_impact_event(body: ImpactEventReq, user: dict = Depends(get_current_user)):
+    event_id = body.id or str(uuid.uuid4())
+    circle_id = body.circleId
+    if circle_id:
+        conn = get_connection()
+        try:
+            member = conn.execute(
+                "SELECT id FROM circle_members WHERE circle_id = ? AND user_id = ? AND status = 'ACTIVE'",
+                (circle_id, user["sub"]),
+            ).fetchone()
+            if not member:
+                raise HTTPException(status_code=403, detail="Not an active member of this circle")
+        finally:
+            conn.close()
+
+        await ws_manager.broadcast(
+            circle_id,
+            {
+                "type": "IMPACT_ALERT",
+                "id": event_id,
+                "userId": user["sub"],
+                "circleId": circle_id,
+                "eventType": body.eventType,
+                "severity": body.severity,
+                "confidenceScore": body.confidenceScore,
+                "latitude": body.latitude,
+                "longitude": body.longitude,
+                "message": body.evidenceSummary,
+            },
+        )
+    return {"success": True, "data": {"id": event_id, "broadcasted": bool(circle_id)}}
 
 
 @app.websocket("/ws")

@@ -58,18 +58,18 @@ object LocaNotificationHelper {
                 setBypassDnd(true)
             }
 
-            // 2. Low-importance persistent monitoring channel (quiet background service)
+            // 2. Minimal-importance silent monitoring channel (hidden from status bar)
             val safetyMonitoringChannel = NotificationChannel(
                 CHANNEL_SAFETY_MONITORING,
                 SAFETY_MONITORING_CHANNEL_NAME,
-                NotificationManager.IMPORTANCE_LOW
+                NotificationManager.IMPORTANCE_MIN
             ).apply {
                 description = SAFETY_MONITORING_CHANNEL_DESC
                 setShowBadge(false)
                 enableVibration(false)
                 vibrationPattern = null
                 setSound(null, null)
-                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                lockscreenVisibility = android.app.Notification.VISIBILITY_SECRET
             }
 
             // 3. Default-importance general updates channel
@@ -138,6 +138,9 @@ object LocaNotificationHelper {
             .setContentTitle(title)
             .setContentText(text)
             .setOngoing(true)
+            .setSilent(true)
+            .setShowWhen(false)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

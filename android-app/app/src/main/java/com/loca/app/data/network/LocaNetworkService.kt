@@ -581,12 +581,24 @@ class LocaNetworkService(
                     }
                 }
 
-                "EMERGENCY_ALERT", "EMERGENCY_SOS", "SOS_CREATED" -> {
+                "EMERGENCY_ALERT", "EMERGENCY_SOS", "SOS_CREATED", "IMPACT_ALERT" -> {
                     val cId = json.optString("circleId", currentCircleId)
-                    val alertType = json.optString("event", "MANUAL_SOS")
+                    val alertType = json.optString("eventType", json.optString("event", "MANUAL_SOS"))
+                    if (type == "IMPACT_ALERT") {
+                        runCatching {
+                            com.loca.app.core.notification.LocaNotificationHelper.showGeneralAlert(
+                                context = LocaApplication.instance,
+                                notificationId = (System.currentTimeMillis() % 100000).toInt() + 3000,
+                                title = "Family Impact Alert",
+                                body = json.optString("message", "A family member's device detected an impact.")
+                            )
+                        }
+                    }
                     coroutineScope.launch(Dispatchers.Main) {
                         onEmergencyAlertListener?.invoke(cId, alertType, json)
-                        onEmergencyStatusListener?.invoke(cId, "ACTIVE", json.optString("emergencyId", ""))
+                        if (type != "IMPACT_ALERT") {
+                            onEmergencyStatusListener?.invoke(cId, "ACTIVE", json.optString("emergencyId", ""))
+                        }
                     }
                 }
 

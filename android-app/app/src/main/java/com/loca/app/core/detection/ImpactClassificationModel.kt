@@ -91,8 +91,8 @@ class RuleBasedImpactClassifier : ImpactClassifier {
             )
         }
 
-        // 3b. Real-world short drop without full free-fall window (microgravity >=80ms followed by impact >=24 m/s²)
-        if (features.freeFallDurationMs >= 80f && peakMag >= 24.0f) {
+        // 3b. Real-world short drop without full free-fall window (requires >=115ms microgravity, >=28 m/s² impact, and post-event rest)
+        if (features.freeFallDurationMs >= 115f && peakMag >= 28.0f && features.postEventStationary) {
             return ClassificationResult(
                 eventType = ImpactEventType.POSSIBLE_PHONE_DROP,
                 severity = if (peakMag >= 38.0f) ImpactSeverity.MODERATE else ImpactSeverity.LOW,
