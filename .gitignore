@@ -78,3 +78,10 @@ Thumbs.db
 ehthumbs.db
 [Dd]esktop.ini
 $RECYCLE.BIN/
+
+# Web & Python artifacts
+web/node_modules/
+web/dist/
+backend-python/__pycache__/
+backend-python/.pytest_cache/
+*.pyc
