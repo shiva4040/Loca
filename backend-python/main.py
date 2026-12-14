@@ -183,10 +183,10 @@ def app_version():
     return {
         "success": True,
         "data": {
-            "versionName": "2.4.8",
-            "versionCode": 5,
+            "versionName": "2.5.0",
+            "versionCode": 7,
             "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-            "releaseNotes": "Compiled with new Google Web Application Client ID for Google Sign-In.",
+            "releaseNotes": "v2.5.0 Multi-Platform Native Release: Android (Kotlin), iOS (SwiftUI), Desktop (Native), Web (React), and Python FastAPI + SQL.",
         },
     }
 

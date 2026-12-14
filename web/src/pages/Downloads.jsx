@@ -3,14 +3,32 @@ import RadarCanvas from '../components/RadarCanvas.jsx';
 
 const VERSIONS = [
   {
-    version: 'v2.4.9',
+    version: 'v2.5.0',
     tag: 'LATEST',
     tagClass: 'latest',
     commit: 'release',
-    title: 'Clean Modern Buttons & Full UI Polish (loca.apk)',
+    title: 'Multi-Platform Native Release (Android · iOS · Desktop · Web)',
     tags: ['latest', 'safety', 'maps'],
     featured: true,
     downloadUrl: 'https://github.com/shiva4040/Loca/releases/latest/download/loca.apk',
+    summary:
+      'Unified v2.5.0 release across 100% Native Kotlin Android, Native SwiftUI iOS, Native Desktop console, React Web, and Python FastAPI + SQL.',
+    changelog: [
+      'Added 100% Native SwiftUI iOS app (ios-app/) with URLSessionWebSocketTask',
+      'Added Native Desktop Safety Console (desktop-app/main.py) with zero WebView',
+      'Clean modern Android UI with in-app loca.apk updater and Phone-Drop alerts',
+    ],
+    meta: ['Target SDK: 34 · Min SDK: 26', 'File: loca.apk'],
+  },
+  {
+    version: 'v2.4.9',
+    tag: 'STABLE',
+    tagClass: 'stable',
+    commit: 'release',
+    title: 'Clean Modern Buttons & Full UI Polish (loca.apk)',
+    tags: ['safety', 'maps'],
+    featured: false,
+    downloadUrl: 'https://github.com/shiva4040/Loca/releases/download/v2.4.9/loca.apk',
     summary:
       'Removes all legacy white gloss strips from SOS, Login, Pill, and Icon buttons for a crisp, modern Material 3 look.',
     changelog: [

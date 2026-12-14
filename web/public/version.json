@@ -1,6 +1,6 @@
 {
-  "versionName": "2.4.9",
-  "versionCode": 6,
+  "versionName": "2.5.0",
+  "versionCode": 7,
   "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-  "releaseNotes": "Removed white gloss strips from all buttons, pills, and SOS controls for a clean modern UI."
+  "releaseNotes": "v2.5.0 Multi-Platform Native Release: Android (Kotlin), iOS (SwiftUI), Desktop (Python Native), Web (React), and Python FastAPI + SQL."
 }
