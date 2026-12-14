@@ -9,6 +9,11 @@ ACCESS_SECRET = os.getenv("JWT_ACCESS_SECRET", "loca_dev_access_secret_change_in
 REFRESH_SECRET = os.getenv("JWT_REFRESH_SECRET", "loca_dev_refresh_secret_change_in_prod_32chars")
 ALGORITHM = "HS256"
 
+if os.getenv("ENV") == "production" and (
+    "change_in_prod" in ACCESS_SECRET or "change_in_prod" in REFRESH_SECRET
+):
+    raise RuntimeError("Production JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be set")
+
 ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 
@@ -65,4 +70,7 @@ def create_refresh_token(user_id: str) -> str:
 
 
 def decode_access_token(token: str) -> dict:
-    return jwt.decode(token, ACCESS_SECRET, algorithms=[ALGORITHM])
+    payload = jwt.decode(token, ACCESS_SECRET, algorithms=[ALGORITHM])
+    if payload.get("type") != "access":
+        raise jwt.InvalidTokenError("Invalid token type")
+    return payload

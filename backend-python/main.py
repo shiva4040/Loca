@@ -3,7 +3,7 @@ import json
 import uuid
 from contextlib import asynccontextmanager
 from typing import Dict, Set
-from fastapi import Depends, FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -59,6 +59,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
 
 
 def get_current_user(authorization: str = Header(default="")) -> dict:
@@ -317,6 +326,26 @@ async def websocket_endpoint(ws: WebSocket):
             raw = await ws.receive_text()
             msg = json.loads(raw)
             if msg.get("type") == "SUBSCRIBE_CIRCLE" and msg.get("circleId"):
+                token = msg.get("token") or ""
+                try:
+                    user = decode_access_token(token)
+                except Exception:
+                    await ws.send_text(json.dumps({"type": "ERROR", "code": "UNAUTHORIZED"}))
+                    continue
+
+                conn = get_connection()
+                try:
+                    member = conn.execute(
+                        "SELECT id FROM circle_members WHERE circle_id = ? AND user_id = ? AND status = 'ACTIVE'",
+                        (msg["circleId"], user["sub"]),
+                    ).fetchone()
+                finally:
+                    conn.close()
+
+                if not member:
+                    await ws.send_text(json.dumps({"type": "ERROR", "code": "FORBIDDEN"}))
+                    continue
+
                 await ws_manager.subscribe(msg["circleId"], ws)
                 await ws.send_text(json.dumps({"type": "SUBSCRIBED", "circleId": msg["circleId"]}))
     except WebSocketDisconnect:
