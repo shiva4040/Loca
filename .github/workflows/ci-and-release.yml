@@ -49,12 +49,16 @@ jobs:
         env:
           ORG_GRADLE_PROJECT_GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
           ORG_GRADLE_PROJECT_GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            mkdir -p ~/.android
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > ~/.android/debug.keystore
+          fi
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest :app:assembleDebug --stacktrace
           mkdir -p dist-apk
           cp android-app/app/build/outputs/apk/debug/loca-debug.apk dist-apk/loca.apk
-          keytool -printcert -jarfile dist-apk/loca.apk | grep -E "SHA1:|SHA256:" || true
       - name: Upload loca.apk Artifact
         uses: actions/upload-artifact@v4
         with:
