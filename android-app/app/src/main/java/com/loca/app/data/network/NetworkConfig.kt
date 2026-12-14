@@ -3,6 +3,7 @@ package com.loca.app.data.network
 object NetworkConfig {
     const val PORT = 4000
     const val PRODUCTION_HOST = "loca-fm4y.onrender.com"
+    const val CLOUD_BASE_URL = "https://$PRODUCTION_HOST/api"
 
     // Candidates: Render production backend, LAN IPs, Android emulator loopback, adb reverse
     val CANDIDATE_HOSTS = listOf(
@@ -18,6 +19,9 @@ object NetworkConfig {
 
     private val isTlsHost: Boolean
         get() = activeHost == PRODUCTION_HOST || activeHost.endsWith(".onrender.com")
+
+    val isCloud: Boolean
+        get() = isTlsHost
 
     val apiBaseUrl: String
         get() = if (isTlsHost) "https://$activeHost/api" else "http://$activeHost:$PORT/api"

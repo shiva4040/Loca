@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
     private fun triggerAutoLogoutIfEnabled(reason: String) {
         val app = LocaApplication.instance
         if (app.locaPreferences.autoLogoutOnScreenOff && app.authRepository.isAuthenticated.value) {
-            app.secureTokenStorage.clearTokens()
+            app.secureTokenStorage.clearCredentials()
             app.authRepository.onSessionExpired(reason)
         }
     }
