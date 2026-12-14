@@ -87,76 +87,201 @@ fun MembersScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 contentPadding = PaddingValues(bottom = 100.dp)
             ) {
-                // Life360 Membership Trial Banner (Matching Life360 Membership tab)
+                // Interactive Loca Membership Plans (Free, Silver, Gold Premium)
                 item {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        color = Color.White,
-                        shadowElevation = 2.dp,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
-                    ) {
-                        Column(modifier = Modifier.padding(20.dp)) {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    val prefs = remember { context.getSharedPreferences("loca_membership", android.content.Context.MODE_PRIVATE) }
+                    var activePlan by remember { mutableStateOf(prefs.getString("active_plan", "FREE") ?: "FREE") }
+                    var pendingPlan by remember { mutableStateOf<String?>(null) }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        // Active Plan Summary Banner
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            color = LocaColors.Life360Purple,
+                            shadowElevation = 4.dp
+                        ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(18.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "START YOUR FREE TRIAL",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        color = LocaColors.Life360Purple,
+                                Column {
+                                    Text(
+                                        text = "CURRENT PLAN",
+                                        color = Color.White.copy(alpha = 0.78f),
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 1.sp
                                     )
-                                )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = when (activePlan) {
+                                            "GOLD" -> "Gold Premium"
+                                            "SILVER" -> "Silver Protection"
+                                            else -> "Loca Free"
+                                        },
+                                        color = Color.White,
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                                 Box(
                                     modifier = Modifier
                                         .clip(PillShape)
-                                        .background(Color(0xFFFEF3C7))
-                                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                                        .background(Color.White.copy(alpha = 0.2f))
+                                        .padding(horizontal = 12.dp, vertical = 6.dp)
                                 ) {
                                     Text(
-                                        text = "GOLD PLAN",
-                                        color = Color(0xFFD97706),
-                                        fontSize = 10.sp,
+                                        text = if (activePlan == "FREE") "UPGRADE" else "ACTIVE",
+                                        color = Color.White,
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
                             }
+                        }
 
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "The best of Life360 Protection",
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = LocaColors.TextDark,
-                                    fontSize = 18.sp
-                                )
+                        // Silver Plan Card
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color.White,
+                            shadowElevation = 2.dp,
+                            border = androidx.compose.foundation.BorderStroke(
+                                if (activePlan == "SILVER") 2.dp else 1.dp,
+                                if (activePlan == "SILVER") LocaColors.Life360Purple else Color(0xFFE2E8F0)
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "30-day location history, unlimited saved places, automatic crash detection, and priority 24/7 emergency dispatch.",
-                                style = MaterialTheme.typography.bodySmall.copy(color = LocaColors.TextDarkSecondary)
-                            )
-
-                            Spacer(modifier = Modifier.height(14.dp))
-                            Button(
-                                onClick = { /* Free Trial trigger */ },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(44.dp),
-                                shape = PillShape,
-                                colors = ButtonDefaults.buttonColors(containerColor = LocaColors.Life360Purple)
-                            ) {
+                        ) {
+                            Column(modifier = Modifier.padding(18.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = Color(0xFF475569), modifier = Modifier.size(20.dp))
+                                        Text("Silver Plan", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = LocaColors.TextDark)
+                                    }
+                                    Text("₹199/mo", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = LocaColors.Life360Purple)
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
                                 Text(
-                                    text = "Start 7-Day Free Trial",
-                                    color = Color.White,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp
+                                    text = "7-day location history · Unlimited Places & Geofence alerts · Real-time Crash Detection",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF64748B)
                                 )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                OutlinedButton(
+                                    onClick = { if (activePlan != "SILVER") pendingPlan = "SILVER" },
+                                    enabled = activePlan != "SILVER",
+                                    shape = PillShape,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = if (activePlan == "SILVER") "Active Silver Plan" else "Choose Silver",
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
                         }
+
+                        // Gold Premium Plan Card
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                            color = Color.White,
+                            shadowElevation = 3.dp,
+                            border = androidx.compose.foundation.BorderStroke(
+                                if (activePlan == "GOLD") 2.dp else 1.dp,
+                                if (activePlan == "GOLD") Color(0xFFD97706) else Color(0xFFFDE68A)
+                            )
+                        ) {
+                            Column(modifier = Modifier.padding(18.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Icon(Icons.Rounded.WorkspacePremium, contentDescription = null, tint = Color(0xFFD97706), modifier = Modifier.size(22.dp))
+                                        Text("Gold Premium", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = LocaColors.TextDark)
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(PillShape)
+                                            .background(Color(0xFFFEF3C7))
+                                            .padding(horizontal = 10.dp, vertical = 3.dp)
+                                    ) {
+                                        Text("₹399/mo", color = Color(0xFFD97706), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "30-day location history · Family Impact Broadcast · Priority 24/7 SOS Dispatch · Full Driving Analytics",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF64748B)
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Button(
+                                    onClick = { if (activePlan != "GOLD") pendingPlan = "GOLD" },
+                                    enabled = activePlan != "GOLD",
+                                    shape = PillShape,
+                                    colors = ButtonDefaults.buttonColors(containerColor = LocaColors.Life360Purple),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = if (activePlan == "GOLD") "Active Gold Premium" else "Start 7-Day Gold Trial",
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    pendingPlan?.let { target ->
+                        AlertDialog(
+                            onDismissRequest = { pendingPlan = null },
+                            containerColor = Color.White,
+                            title = {
+                                Text(
+                                    text = if (target == "GOLD") "Activate Gold Premium" else "Activate Silver Plan",
+                                    fontWeight = FontWeight.Bold,
+                                    color = LocaColors.TextDark
+                                )
+                            },
+                            text = {
+                                Text(
+                                    text = if (target == "GOLD") {
+                                        "Unlock 30-day history, Priority SOS Dispatch, Family Impact Broadcast, and full Driving Reports with a 7-day free trial."
+                                    } else {
+                                        "Unlock 7-day history, Unlimited Places, and Crash Detection."
+                                    },
+                                    color = Color(0xFF475569)
+                                )
+                            },
+                            confirmButton = {
+                                Button(
+                                    colors = ButtonDefaults.buttonColors(containerColor = LocaColors.Life360Purple),
+                                    onClick = {
+                                        prefs.edit().putString("active_plan", target).apply()
+                                        activePlan = target
+                                        pendingPlan = null
+                                    }
+                                ) {
+                                    Text("Activate Now", color = Color.White)
+                                }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { pendingPlan = null }) {
+                                    Text("Cancel", color = Color(0xFF64748B))
+                                }
+                            }
+                        )
                     }
                 }
 

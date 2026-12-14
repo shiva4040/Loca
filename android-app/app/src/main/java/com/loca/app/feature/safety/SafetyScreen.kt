@@ -350,106 +350,80 @@ fun SafetyScreen(
                     }
                 }
 
-                // 3. Impact & Sensor Protection Banner
+                // 3. Impact & Sensor Protection Card (Clean White Modern Card)
                 item {
-                    val report = uiState.capabilityReport
-                    val isDegraded = report?.isDegraded == true
                     val active = uiState.isImpactMonitoring
-
-                    GlassSurface(
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = GlassCardShape,
-                        backgroundColor = LocaColors.GlassSurfaceCard,
-                        borderColor = if (active) (if (isDegraded) LocaColors.WarningAmber else LocaColors.SafetyGreen) else LocaColors.GlassBorder
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color.White,
+                        shadowElevation = 2.dp,
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            if (active) Color(0xFFBBF7D0) else Color(0xFFE2E8F0)
+                        )
                     ) {
-                        Column(modifier = Modifier.padding(18.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    val monStatus = uiState.monitoringStatus
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        StatusBadge(
-                                            text = monStatus,
-                                            dotColor = when (monStatus) {
-                                                "ACTIVE" -> LocaColors.SafetyGreen
-                                                "DEGRADED" -> LocaColors.WarningAmber
-                                                else -> LocaColors.TextTertiary
-                                            },
-                                            backgroundColor = when (monStatus) {
-                                                "ACTIVE" -> Color(0x3310B981)
-                                                "DEGRADED" -> Color(0x33F59E0B)
-                                                else -> Color(0x3364748B)
-                                            },
-                                            borderColor = when (monStatus) {
-                                                "ACTIVE" -> LocaColors.SafetyGreen
-                                                "DEGRADED" -> LocaColors.WarningAmber
-                                                else -> LocaColors.TextTertiary
-                                            },
-                                            textColor = when (monStatus) {
-                                                "ACTIVE" -> LocaColors.SafetyGreenLight
-                                                "DEGRADED" -> LocaColors.WarningAmber
-                                                else -> LocaColors.TextSecondary
-                                            }
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = "Sensor Impact Protection",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = LocaColors.TextPrimary
-                                        )
-                                    }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(18.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
                                     Text(
-                                        text = when (monStatus) {
-                                            "ACTIVE" -> "Continuous background sensor monitoring active via Foreground Service."
-                                            "DEGRADED" -> report?.degradationReason ?: "Sensor capability is partially degraded on this hardware."
-                                            else -> "Accident monitoring is stopped. Hardware sensors are not running."
-                                        },
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = LocaColors.TextSecondary,
-                                        modifier = Modifier.padding(top = 4.dp)
+                                        text = "Impact Protection",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = LocaColors.TextDark
+                                    )
+                                    StatusBadge(
+                                        text = if (active) "ON" else "OFF",
+                                        dotColor = if (active) LocaColors.SafetyGreen else Color(0xFF94A3B8)
                                     )
                                 }
-
-                                NeuSwitch(
-                                    checked = active,
-                                    onCheckedChange = { viewModel.toggleImpactMonitoring() }
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = if (active) "Automatically detects severe impacts & notifies your circle." else "Turn on to enable real-time impact detection.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF64748B)
                                 )
                             }
-
-                            // Hardware Sensor Chips
-                            if (report != null) {
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    SensorChip("Accel", report.hasAccelerometer)
-                                    SensorChip("Gyro", report.hasGyroscope)
-                                    SensorChip("LinAccel", report.hasLinearAcceleration)
-                                    SensorChip("50 Hz", true)
-                                }
-                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Switch(
+                                checked = active,
+                                onCheckedChange = { viewModel.toggleImpactMonitoring() },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = LocaColors.Life360Purple
+                                )
+                            )
                         }
                     }
                 }
 
-                // 4. Sensitivity Selector
+                // 4. Detection Sensitivity Selector (Clean Light Card)
                 item {
-                    GlassSurface(
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = GlassCardShape,
-                        backgroundColor = LocaColors.GlassSurfaceCard
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color.White,
+                        shadowElevation = 2.dp,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0))
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                        Column(modifier = Modifier.padding(18.dp)) {
                             Text(
                                 text = "DETECTION SENSITIVITY",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = LocaColors.TextTertiary
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.8.sp
+                                ),
+                                color = Color(0xFF64748B)
                             )
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -460,16 +434,20 @@ fun SafetyScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(PillShape)
-                                            .background(if (isSelected) LocaColors.PrimaryBlue else Color(0x1AFFFFFF))
-                                            .border(1.dp, if (isSelected) LocaColors.PrimaryBlueHover else LocaColors.GlassBorder, PillShape)
+                                            .background(if (isSelected) LocaColors.Life360Purple else Color(0xFFF1F5F9))
+                                            .border(
+                                                1.dp,
+                                                if (isSelected) LocaColors.Life360Purple else Color(0xFFE2E8F0),
+                                                PillShape
+                                            )
                                             .clickable { viewModel.setSensitivity(sens) }
-                                            .padding(vertical = 8.dp),
+                                            .padding(vertical = 10.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
                                             text = sens.name,
                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = if (isSelected) Color.White else LocaColors.TextSecondary
+                                            color = if (isSelected) Color.White else Color(0xFF475569)
                                         )
                                     }
                                 }
@@ -478,35 +456,40 @@ fun SafetyScreen(
                     }
                 }
 
-                // 4b. Emergency Countdown Duration
+                // 4b. Emergency Countdown Duration (Clean Light Card)
                 item {
-                    GlassSurface(
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = GlassCardShape,
-                        backgroundColor = LocaColors.GlassSurfaceCard
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color.White,
+                        shadowElevation = 2.dp,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0))
                     ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                        Column(modifier = Modifier.padding(18.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     Icons.Rounded.Timer,
                                     contentDescription = null,
-                                    tint = LocaColors.PrimaryBlueHover,
+                                    tint = LocaColors.Life360Purple,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "EMERGENCY COUNTDOWN DURATION",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = LocaColors.TextTertiary
+                                    text = "EMERGENCY COUNTDOWN",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.8.sp
+                                    ),
+                                    color = Color(0xFF64748B)
                                 )
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Seconds to respond before emergency contacts are notified with live GPS coordinates.",
+                                text = "Seconds to respond before your circle receives an SOS alert.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = LocaColors.TextSecondary
+                                color = Color(0xFF64748B)
                             )
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -517,373 +500,22 @@ fun SafetyScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(PillShape)
-                                            .background(if (isSelected) LocaColors.EmergencyRed else Color(0x1AFFFFFF))
-                                            .border(1.dp, if (isSelected) LocaColors.EmergencyRed else LocaColors.GlassBorder, PillShape)
+                                            .background(if (isSelected) Color(0xFFDC2626) else Color(0xFFF1F5F9))
+                                            .border(
+                                                1.dp,
+                                                if (isSelected) Color(0xFFDC2626) else Color(0xFFE2E8F0),
+                                                PillShape
+                                            )
                                             .clickable { viewModel.setCountdownDuration(seconds) }
-                                            .padding(vertical = 8.dp),
+                                            .padding(vertical = 10.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
                                             text = "$seconds SEC",
                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = if (isSelected) Color.White else LocaColors.TextSecondary
+                                            color = if (isSelected) Color.White else Color(0xFF475569)
                                         )
                                     }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // 4c. Loud Emergency Sound & Alarm Test
-                item {
-                    val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager }
-                    val isMuted = remember(uiState) {
-                        audioManager?.let { am ->
-                            am.ringerMode == AudioManager.RINGER_MODE_SILENT ||
-                            am.ringerMode == AudioManager.RINGER_MODE_VIBRATE ||
-                            am.getStreamVolume(AudioManager.STREAM_ALARM) == 0
-                        } ?: false
-                    }
-
-                    GlassSurface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = GlassCardShape,
-                        backgroundColor = LocaColors.GlassSurfaceCard,
-                        borderColor = if (uiState.isTestingEmergencyAlarm) LocaColors.EmergencyRed else LocaColors.GlassBorder
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = if (isMuted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
-                                        contentDescription = null,
-                                        tint = if (isMuted) LocaColors.WarningAmber else LocaColors.EmergencyRed,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "EMERGENCY SIREN & AUDIO",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = LocaColors.TextTertiary
-                                    )
-                                }
-                                if (isMuted) {
-                                    StatusBadge(
-                                        text = "DEVICE MUTED / VIBRATE",
-                                        dotColor = LocaColors.WarningAmber,
-                                        backgroundColor = Color(0x33F59E0B),
-                                        borderColor = LocaColors.WarningAmber,
-                                        textColor = LocaColors.WarningAmber
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = "High-decibel alternating pulse siren routed through USAGE_ALARM stream. Audio focus is automatically acquired during emergencies.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = LocaColors.TextSecondary
-                            )
-
-                            if (isMuted) {
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(Color(0x26F59E0B), LocaShapes.small)
-                                        .padding(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(Icons.Rounded.Info, contentDescription = null, tint = LocaColors.WarningAmber, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = "Alarm volume may be low or muted by system settings. LOCA does not silently override your system volume.",
-                                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                        color = LocaColors.WarningAmber
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Button(
-                                onClick = {
-                                    if (uiState.isTestingEmergencyAlarm) {
-                                        viewModel.stopEmergencyAlarm()
-                                    } else {
-                                        viewModel.testEmergencyAlarm()
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (uiState.isTestingEmergencyAlarm) LocaColors.EmergencyRed else LocaColors.PrimaryBlue
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(
-                                    imageVector = if (uiState.isTestingEmergencyAlarm) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = if (uiState.isTestingEmergencyAlarm) "STOP EMERGENCY SIREN" else "TEST EMERGENCY SIREN (5s)",
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // 4d. Background Reliability & Permissions Setup
-                item {
-                    val powerManager = remember { context.getSystemService(Context.POWER_SERVICE) as? PowerManager }
-                    val isIgnoringBatteryOptimizations = remember(uiState) {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                            powerManager?.isIgnoringBatteryOptimizations(context.packageName) == true
-                        } else true
-                    }
-
-                    GlassSurface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = GlassCardShape,
-                        backgroundColor = LocaColors.GlassSurfaceCard
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Rounded.BatteryAlert,
-                                    contentDescription = null,
-                                    tint = if (isIgnoringBatteryOptimizations) LocaColors.SafetyGreenLight else LocaColors.WarningAmber,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "BACKGROUND SERVICE & PERMISSIONS",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = LocaColors.TextTertiary
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "To ensure sensor sampling continues uninterrupted when screen is off, locked, or after closing the app, battery optimizations must be disabled.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = LocaColors.TextSecondary
-                            )
-
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Battery Optimization",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                        color = LocaColors.TextPrimary
-                                    )
-                                    Text(
-                                        text = if (isIgnoringBatteryOptimizations) "Exempted (Continuous monitoring allowed)" else "Restricted by OS (Doze may suspend sensors)",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = if (isIgnoringBatteryOptimizations) LocaColors.SafetyGreenLight else LocaColors.WarningAmber
-                                    )
-                                }
-                                if (!isIgnoringBatteryOptimizations && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            try {
-                                                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                                    data = Uri.parse("package:${context.packageName}")
-                                                }
-                                                context.startActivity(intent)
-                                            } catch (e: Exception) {
-                                                try {
-                                                    context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                                                } catch (_: Exception) {}
-                                            }
-                                        },
-                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = LocaColors.PrimaryBlueHover)
-                                    ) {
-                                        Text("Exempt", fontSize = 12.sp)
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-                            HorizontalDivider(color = LocaColors.GlassBorder, thickness = 0.5.dp)
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Full-Screen & Lock-Screen Alerts",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                        color = LocaColors.TextPrimary
-                                    )
-                                    Text(
-                                        text = "Displays high-contrast countdown over the lock screen without unlocking.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = LocaColors.TextSecondary
-                                    )
-                                }
-                                OutlinedButton(
-                                    onClick = {
-                                        try {
-                                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                                data = Uri.parse("package:${context.packageName}")
-                                            }
-                                            context.startActivity(intent)
-                                        } catch (_: Exception) {}
-                                    },
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = LocaColors.TextSecondary)
-                                ) {
-                                    Text("Settings", fontSize = 12.sp)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // 4e. Android Background Limitations & Reality
-                item {
-                    GlassSurface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = GlassCardShape,
-                        backgroundColor = Color(0xD9101622),
-                        borderColor = LocaColors.GlassBorder
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Rounded.Info,
-                                    contentDescription = null,
-                                    tint = LocaColors.PrimaryBlueHover,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "ANDROID SYSTEM LIMITATIONS & RECOVERY",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = LocaColors.TextTertiary
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "• Force-Stop: Android completely halts all processes and services when an app is force-stopped from Settings. No app can run after force-stop until user taps the app icon.\n" +
-                                       "• Screen-Off / Idle: Handled via Foreground Service with partial WakeLock. Service continues sensor sampling.\n" +
-                                       "• Swipe-away from Recents: Service uses START_STICKY to restart automatically.\n" +
-                                       "• Device Reboot: Boot completed receiver auto-restarts monitoring if protection was enabled.\n" +
-                                       "• Aggressive OEM Killers (Xiaomi, Samsung, Huawei): Some manufacturers terminate background apps despite Foreground Services. Exclude LOCA in vendor Auto-start settings.",
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 16.sp),
-                                color = LocaColors.TextSecondary
-                            )
-                        }
-                    }
-                }
-
-                // 5. Recent Impact & Drop Events History
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "RECORDED IMPACT & DROP EVENTS",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = LocaColors.TextTertiary
-                        )
-                        Text(
-                            text = "${uiState.recentImpactEvents.size} events",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = LocaColors.TextTertiary
-                        )
-                    }
-                }
-
-                if (uiState.recentImpactEvents.isEmpty()) {
-                    item {
-                        GlassSurface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = LocaShapes.medium,
-                            backgroundColor = LocaColors.GlassSurfaceCard
-                        ) {
-                            Text(
-                                text = "No recent physical impacts or phone drops recorded.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = LocaColors.TextTertiary,
-                                modifier = Modifier.padding(16.dp)
-                            )
-                        }
-                    }
-                } else {
-                    items(uiState.recentImpactEvents) { evt ->
-                        val dateText = dateFormat.format(Date(evt.detectedAtMillis))
-                        val reasonText = (evt.evidenceSummary["primaryReason"] as? String)
-                            ?: "Impulse of ${(evt.evidenceSummary["peakDynamicAccelMs2"] as? String) ?: "N/A"} m/s²."
-
-                        GlassSurface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = LocaShapes.medium,
-                            backgroundColor = LocaColors.GlassSurfaceCard,
-                            borderColor = when (evt.severity) {
-                                ImpactSeverity.CRITICAL -> LocaColors.EmergencyRed
-                                ImpactSeverity.HIGH -> LocaColors.WarningAmber
-                                else -> LocaColors.GlassBorder
-                            }
-                        ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = evt.eventType.label,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = LocaColors.TextPrimary
-                                    )
-                                    StatusBadge(
-                                        text = "${(evt.confidenceScore * 100).toInt()}% Conf",
-                                        dotColor = LocaColors.PrimaryBlue,
-                                        backgroundColor = Color(0x333B82F6),
-                                        borderColor = LocaColors.PrimaryBlue,
-                                        textColor = LocaColors.PrimaryBlueHover
-                                    )
-                                }
-
-                                Text(
-                                    text = reasonText,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = LocaColors.TextSecondary,
-                                    modifier = Modifier.padding(vertical = 4.dp)
-                                )
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "$dateText · ${evt.severity.label} Severity",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = LocaColors.TextTertiary
-                                    )
-                                    Text(
-                                        text = if (evt.userResponse != UserSafetyResponse.PENDING) evt.userResponse.name else "PENDING RESPONSE",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            color = if (evt.userResponse == UserSafetyResponse.NO_DAMAGE || evt.userResponse == UserSafetyResponse.USER_SAFE) LocaColors.SafetyGreenLight else LocaColors.TextTertiary
-                                        )
-                                    )
                                 }
                             }
                         }

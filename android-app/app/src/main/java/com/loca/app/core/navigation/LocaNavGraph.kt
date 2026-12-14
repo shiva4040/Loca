@@ -209,87 +209,76 @@ fun Life360BottomBar(
     onItemClick: (Screen) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = Color.Transparent,
-        shadowElevation = 14.dp
+        color = Color.White,
+        shadowElevation = 12.dp,
+        border = BorderStroke(0.8.dp, Color(0xFFE2E8F0))
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(neuConvexBrush(topColor = Color(0xFFFFFFFF), bottomColor = Color(0xFFF1F5F9)))
                 .navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Skeuomorphic Chrome/Specular Chamfer Top Edge
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.2.dp)
-                    .background(
-                        Brush.linearGradient(
-                            listOf(Color.White, Color(0xAAFFFFFF), Color(0xFFCBD5E1))
+            Screen.bottomNavItems.forEach { screen ->
+                val isSelected = currentRoute == screen.route
+                val itemColor by animateColorAsState(
+                    targetValue = if (isSelected) LocaColors.Life360Purple else Color(0xFF64748B),
+                    animationSpec = tween(200),
+                    label = "navItemColor"
+                )
+                val pillColor by animateColorAsState(
+                    targetValue = if (isSelected) LocaColors.Life360Purple.copy(alpha = 0.12f) else Color.Transparent,
+                    animationSpec = tween(200),
+                    label = "navPillColor"
+                )
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable(
+                            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                            indication = null
+                        ) {
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                            onItemClick(screen)
+                        }
+                        .padding(vertical = 2.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(PillShape)
+                            .background(pillColor)
+                            .padding(horizontal = 16.dp, vertical = 5.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        screen.icon?.let { icon ->
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = screen.title,
+                                tint = itemColor,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(2.dp))
+
+                    Text(
+                        text = screen.title,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            color = itemColor,
+                            fontSize = 11.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                         )
                     )
-            )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceAround,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Screen.bottomNavItems.forEach { screen ->
-                    val isSelected = currentRoute == screen.route
-                    val itemColor = if (isSelected) LocaColors.Life360Purple else Color(0xFF64748B)
-
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable(
-                                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                                indication = null
-                            ) { onItemClick(screen) }
-                            .padding(vertical = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        // Tactile Icon Container (Extruded pill when selected)
-                        Box(
-                            modifier = if (isSelected) {
-                                Modifier
-                                    .shadow(2.dp, RoundedCornerShape(10.dp), ambientColor = NeuColors.PurpleShadow, spotColor = NeuColors.PurpleShadow)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0xFFEDE9FE))
-                                    .border(BorderStroke(0.8.dp, Color(0x66DDD6FE)), RoundedCornerShape(10.dp))
-                                    .padding(horizontal = 14.dp, vertical = 4.dp)
-                            } else {
-                                Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
-                            },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            screen.icon?.let { icon ->
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = screen.title,
-                                    tint = itemColor,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(3.dp))
-
-                        Text(
-                            text = screen.title,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = itemColor,
-                                fontSize = 11.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                            )
-                        )
-                    }
                 }
             }
         }

@@ -206,10 +206,10 @@ def app_version():
     return {
         "success": True,
         "data": {
-            "versionName": "2.5.4",
-            "versionCode": 11,
+            "versionName": "2.5.5",
+            "versionCode": 12,
             "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-            "releaseNotes": "v2.5.4: Clean minimal Settings footer with Developed by Shiva & GitHub link.",
+            "releaseNotes": "v2.5.5: Cleaner Safety UI without technical clutter, silent monitoring, Developed by Shiva + GitHub link.",
         },
     }
 
