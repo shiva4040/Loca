@@ -135,6 +135,8 @@ interface AuthRepository {
     val currentUser: StateFlow<User?>
     val isAuthenticated: StateFlow<Boolean>
     suspend fun login(email: String, password: String): Result<User>
+    suspend fun loginWithGoogle(idToken: String): Result<User> =
+        Result.failure(UnsupportedOperationException("Google sign-in not configured"))
     suspend fun signup(name: String, email: String, password: String): Result<User>
     suspend fun logout()
     suspend fun updateProfile(name: String): Result<User>

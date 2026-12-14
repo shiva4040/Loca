@@ -15,6 +15,8 @@ class LocaPreferences(context: Context) {
         private const val KEY_CAMERA_LNG = "last_camera_lng"
         private const val KEY_CAMERA_ZOOM = "last_camera_zoom"
         private const val KEY_CACHED_CIRCLES = "cached_circles_json"
+        private const val KEY_AUTO_LOGOUT_SCREEN_OFF = "auto_logout_on_screen_off"
+        private const val KEY_PHONE_DROP_ALERT = "phone_drop_alert_enabled"
 
         private const val KEY_IS_SHARING_LOCATION = "is_sharing_location"
         private const val KEY_IS_SHARING_PAUSED = "is_sharing_paused"
@@ -88,6 +90,14 @@ class LocaPreferences(context: Context) {
     var cachedCirclesJson: String?
         get() = prefs.getString(KEY_CACHED_CIRCLES, null)
         set(value) = prefs.edit().putString(KEY_CACHED_CIRCLES, value).apply()
+
+    var autoLogoutOnScreenOff: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_LOGOUT_SCREEN_OFF, true)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_LOGOUT_SCREEN_OFF, value).apply()
+
+    var phoneDropAlertEnabled: Boolean
+        get() = prefs.getBoolean(KEY_PHONE_DROP_ALERT, true)
+        set(value) = prefs.edit().putBoolean(KEY_PHONE_DROP_ALERT, value).apply()
 
     // Accident Detection & Safety Response Preferences
     var isAccidentProtectionEnabled: Boolean

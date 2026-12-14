@@ -16,7 +16,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.loca.app.R
+import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -36,6 +44,8 @@ fun LoginScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
 
     Box(
         modifier = Modifier
@@ -241,6 +251,62 @@ fun LoginScreen(
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
+
+                    // Continue with Google
+                    OutlinedButton(
+                        onClick = {
+                            val clientId = context.getString(R.string.google_web_client_id).trim()
+                            if (clientId.isBlank()) {
+                                viewModel.setError("Google Sign-In requires GOOGLE_WEB_CLIENT_ID in local.properties")
+                                return@OutlinedButton
+                            }
+                            coroutineScope.launch {
+                                try {
+                                    val credentialManager = CredentialManager.create(context)
+                                    val googleIdOption = GetGoogleIdOption.Builder()
+                                        .setFilterByAuthorizedAccounts(false)
+                                        .setServerClientId(clientId)
+                                        .build()
+                                    val request = GetCredentialRequest.Builder()
+                                        .addCredentialOption(googleIdOption)
+                                        .build()
+                                    val result = credentialManager.getCredential(context, request)
+                                    val credential = result.credential
+                                    if (credential is CustomCredential &&
+                                        credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                                    ) {
+                                        val googleCred = GoogleIdTokenCredential.createFrom(credential.data)
+                                        viewModel.loginWithGoogle(googleCred.idToken, onLoginSuccess)
+                                    } else {
+                                        viewModel.setError("Unexpected Google credential type")
+                                    }
+                                } catch (e: Exception) {
+                                    viewModel.setError(e.message ?: "Google Sign-In cancelled")
+                                }
+                            }
+                        },
+                        enabled = !uiState.isLoading,
+                        shape = PillShape,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AccountCircle,
+                            contentDescription = null,
+                            tint = LocaColors.Life360Purple,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Continue with Google",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = LocaColors.TextDark
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
 
                     // 1-Tap Quick Demo Auto-Fill & Sign In
                     OutlinedButton(

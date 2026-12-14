@@ -38,6 +38,10 @@ android {
         val mapsApiKey = (localProperties.getProperty("GOOGLE_MAPS_API_KEY")
             ?: project.findProperty("GOOGLE_MAPS_API_KEY") as String?) ?: ""
         manifestPlaceholders["GOOGLE_MAPS_API_KEY"] = mapsApiKey
+
+        val googleWebClientId = (localProperties.getProperty("GOOGLE_WEB_CLIENT_ID")
+            ?: project.findProperty("GOOGLE_WEB_CLIENT_ID") as String?) ?: ""
+        resValue("string", "google_web_client_id", googleWebClientId)
     }
 
     buildTypes {
@@ -97,6 +101,11 @@ dependencies {
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+
+    // Google Credential Manager (Google Sign-In)
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
     // Real-time WebSocket & Network
     implementation("com.squareup.okhttp3:okhttp:4.12.0")

@@ -52,6 +52,28 @@ class AuthViewModel(
         _uiState.update { it.copy(errorMessage = null) }
     }
 
+    fun setError(message: String) {
+        _uiState.update { it.copy(isLoading = false, errorMessage = message) }
+    }
+
+    fun loginWithGoogle(idToken: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            val result = authRepository.loginWithGoogle(idToken)
+            if (result.isSuccess) {
+                _uiState.update { it.copy(isLoading = false) }
+                onSuccess()
+            } else {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = result.exceptionOrNull()?.message ?: "Google sign-in failed."
+                    )
+                }
+            }
+        }
+    }
+
     fun login(onSuccess: () -> Unit) {
         val email = _uiState.value.email.trim()
         val password = _uiState.value.password

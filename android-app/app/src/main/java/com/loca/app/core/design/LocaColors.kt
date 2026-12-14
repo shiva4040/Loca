@@ -12,24 +12,24 @@ object LocaColors {
     val Life360Orange = Color(0xFFFF8C00)
     val Life360Lime = Color(0xFFFFF550)
 
-    // Neu-Skeuomorphic Backgrounds & Tactile Ceramic Surfaces
+    // Clean Modern Canvas & Surfaces
     val SurfaceWhite = Color(0xFFFFFFFF)
-    val SurfaceLight = Color(0xFFF4F7FB)
-    val SurfaceGray = Color(0xFFEFF3F8)
+    val SurfaceLight = Color(0xFFF8FAFC)
+    val SurfaceGray = Color(0xFFF1F5F9)
     val SurfaceCardLight = Color(0xFFFFFFFF)
-    val BorderLight = Color(0xFFCBD5E1)
-    val BorderSubtle = Color(0xFFE2E8F0)
+    val BorderLight = Color(0xFFE2E8F0)
+    val BorderSubtle = Color(0xFFF1F5F9)
 
-    // Soft Neu Canvas (Alabaster neutral tone that makes white specular highlights gleam)
-    val BackgroundDark = Color(0xFFEFF3F8)
-    val BackgroundDarkSecondary = Color(0xFFF8FAFD)
+    // Canvas & Card Tokens
+    val BackgroundDark = Color(0xFFF4F6FA)
+    val BackgroundDarkSecondary = Color(0xFFFFFFFF)
     val BackgroundDarkTertiary = Color(0xFFE2E8F0)
 
-    val GlassSurfaceDark = Color(0xFFF8FAFD)
+    val GlassSurfaceDark = Color(0xFFFFFFFF)
     val GlassSurfaceCard = Color(0xFFFFFFFF)
-    val GlassSurfaceSheet = Color(0xFFFDFEFE)
-    val GlassBorder = Color(0xFFCBD5E1)
-    val GlassBorderLight = Color(0xEEFFFFFF)
+    val GlassSurfaceSheet = Color(0xFFFFFFFF)
+    val GlassBorder = Color(0xFFE2E8F0)
+    val GlassBorderLight = Color(0xFFE2E8F0)
     val GlassBorderHighlight = Color(0xFFFFFFFF)
 
     // Primary Accents (mapped to Life360 signature purple)

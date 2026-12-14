@@ -37,10 +37,10 @@ import androidx.compose.ui.unit.sp
 fun GlassSurface(
     modifier: Modifier = Modifier,
     shape: Shape = GlassCardShape,
-    backgroundColor: Color = LocaColors.GlassSurfaceDark,
-    borderColor: Color = LocaColors.GlassBorder,
+    backgroundColor: Color = LocaColors.GlassSurfaceCard,
+    borderColor: Color = LocaColors.BorderLight,
     borderWidth: Dp = 1.dp,
-    elevation: Dp = 6.dp,
+    elevation: Dp = 2.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(
@@ -48,12 +48,12 @@ fun GlassSurface(
             .shadow(
                 elevation = elevation,
                 shape = shape,
-                ambientColor = NeuColors.ShadowDarkSoft,
-                spotColor = NeuColors.ShadowDark
+                ambientColor = Color(0x140F172A),
+                spotColor = Color(0x1A0F172A)
             )
             .clip(shape)
-            .background(neuConvexBrush())
-            .border(skeuoBevelBorder(width = borderWidth), shape),
+            .background(backgroundColor)
+            .border(BorderStroke(borderWidth, borderColor), shape),
         content = content
     )
 }
@@ -162,9 +162,9 @@ fun GlassIconButton(
 fun StatusBadge(
     text: String,
     dotColor: Color = LocaColors.SafetyGreen,
-    backgroundColor: Color = Color(0x2610B981),
-    borderColor: Color = Color(0x4D10B981),
-    textColor: Color = LocaColors.SafetyGreenLight,
+    backgroundColor: Color = Color(0x1A10B981),
+    borderColor: Color = Color(0x4010B981),
+    textColor: Color = Color(0xFF047857),
     modifier: Modifier = Modifier
 ) {
     Row(

@@ -1,52 +1,30 @@
 package com.loca.app.data.network
 
 object NetworkConfig {
-    /**
-     * Paste your Render backend URL here (e.g. "https://loca-backend.onrender.com").
-     * When set, the app connects directly to Render via secure HTTPS and WSS (WebSockets).
-     * Leave empty ("") to use local LAN / emulator auto-discovery.
-     */
-    const val CLOUD_BASE_URL: String = "https://loca-backend-hkhk.onrender.com"
-
     const val PORT = 4000
+    const val PRODUCTION_HOST = "loca-backend-hkhk.onrender.com"
 
-    // Candidates: Host Wi-Fi LAN IP, Ethernet LAN IP, Android emulator loopback, adb reverse
+    // Candidates: Render production backend, LAN IPs, Android emulator loopback, adb reverse
     val CANDIDATE_HOSTS = listOf(
-        "127.0.0.1",
-        "10.34.119.252",
+        PRODUCTION_HOST,
+        "192.168.31.74",
+        "192.168.1.1",
         "10.0.2.2",
-        "192.168.31.74"
+        "127.0.0.1"
     )
 
     @Volatile
-    var activeHost: String = "127.0.0.1"
+    var activeHost: String = PRODUCTION_HOST
 
-    val isCloud: Boolean
-        get() = CLOUD_BASE_URL.isNotBlank()
+    private val isTlsHost: Boolean
+        get() = activeHost == PRODUCTION_HOST || activeHost.endsWith(".onrender.com")
 
     val apiBaseUrl: String
-        get() = if (isCloud) {
-            "${CLOUD_BASE_URL.trimEnd('/')}/api"
-        } else {
-            "http://$activeHost:$PORT/api"
-        }
+        get() = if (isTlsHost) "https://$activeHost/api" else "http://$activeHost:$PORT/api"
 
     val httpBaseUrl: String
-        get() = if (isCloud) {
-            "${CLOUD_BASE_URL.trimEnd('/')}/api/v1"
-        } else {
-            "http://$activeHost:$PORT/api/v1"
-        }
+        get() = if (isTlsHost) "https://$activeHost/api/v1" else "http://$activeHost:$PORT/api/v1"
 
     val wsUrl: String
-        get() = if (isCloud) {
-            val trimmed = CLOUD_BASE_URL.trimEnd('/')
-            when {
-                trimmed.startsWith("https://") -> trimmed.replaceFirst("https://", "wss://")
-                trimmed.startsWith("http://") -> trimmed.replaceFirst("http://", "ws://")
-                else -> "wss://$trimmed"
-            }
-        } else {
-            "ws://$activeHost:$PORT"
-        }
+        get() = if (isTlsHost) "wss://$activeHost/ws" else "ws://$activeHost:$PORT/ws"
 }

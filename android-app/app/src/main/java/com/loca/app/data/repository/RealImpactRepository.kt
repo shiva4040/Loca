@@ -220,6 +220,21 @@ class RealImpactRepository(
 
         if (requiresSafetyConfirmation) {
             _activeSafetyCheckEvent.value = enrichedEvent
+        } else if (
+            enrichedEvent.eventType == ImpactEventType.POSSIBLE_PHONE_DROP &&
+            enrichedEvent.confidenceScore >= 0.70f &&
+            runCatching { com.loca.app.LocaApplication.instance.locaPreferences.phoneDropAlertEnabled }.getOrDefault(true)
+        ) {
+            // Surface lightweight safety check when a high-confidence phone drop is recorded
+            _activeSafetyCheckEvent.value = enrichedEvent
+            com.loca.app.core.diagnostics.ImpactPipelineLogger.log(
+                stage = com.loca.app.core.diagnostics.PipelineStage.VIEWMODEL_UI,
+                message = "Phone drop recorded & safety check surfaced (${(enrichedEvent.confidenceScore * 100).toInt()}%)",
+                eventType = enrichedEvent.eventType.name,
+                severity = enrichedEvent.severity.name
+            )
+        }
+        if (requiresSafetyConfirmation) {
 
             com.loca.app.core.diagnostics.ImpactPipelineLogger.log(
                 stage = com.loca.app.core.diagnostics.PipelineStage.VIEWMODEL_UI,

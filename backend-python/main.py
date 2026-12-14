@@ -1,8 +1,10 @@
-from datetime import datetime, timezone
 import json
+import os
 import uuid
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from typing import Dict, Set
+import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -92,6 +94,10 @@ class LoginReq(BaseModel):
     password: str
 
 
+class GoogleAuthReq(BaseModel):
+    idToken: str = Field(min_length=10)
+
+
 class CircleReq(BaseModel):
     name: str = Field(min_length=1)
 
@@ -150,6 +156,67 @@ def register(body: RegisterReq):
             "data": {
                 "user": {"id": user_id, "name": body.name.strip(), "email": body.email.lower(), "memberId": member_id},
                 "accessToken": create_access_token(user_id, body.email.lower()),
+                "refreshToken": create_refresh_token(user_id),
+            },
+        }
+    finally:
+        conn.close()
+
+
+@app.get("/api/app/version")
+def app_version():
+    return {
+        "success": True,
+        "data": {
+            "versionName": "2.4.0",
+            "versionCode": 1,
+            "downloadUrl": "https://locaapp.vercel.app/downloads",
+            "releaseNotes": "Google Auth, Screen-Off Auto-Logout, In-App Update, and Phone-Drop Alert.",
+        },
+    }
+
+
+@app.post("/api/auth/google")
+async def google_auth(body: GoogleAuthReq):
+    async with httpx.AsyncClient(timeout=8.0) as client:
+        resp = await client.get("https://oauth2.googleapis.com/tokeninfo", params={"id_token": body.idToken})
+    if resp.status_code != 200:
+        raise HTTPException(status_code=401, detail="Invalid Google ID token")
+
+    info = resp.json()
+    expected_aud = os.getenv("GOOGLE_WEB_CLIENT_ID", "").strip()
+    if expected_aud and info.get("aud") != expected_aud:
+        raise HTTPException(status_code=401, detail="Google token audience mismatch")
+
+    email = (info.get("email") or "").strip().lower()
+    if not email:
+        raise HTTPException(status_code=401, detail="Google account email missing")
+    name = (info.get("name") or email.split("@")[0]).strip()
+
+    conn = get_connection()
+    try:
+        user = conn.execute(
+            "SELECT id, name, email, member_id FROM users WHERE email = ?",
+            (email,),
+        ).fetchone()
+        if user:
+            user_id, user_name, member_id = user["id"], user["name"], user["member_id"]
+        else:
+            user_id = str(uuid.uuid4())
+            member_id = generate_member_id()
+            pw_hash = hash_password(str(uuid.uuid4()))
+            conn.execute(
+                "INSERT INTO users (id, name, email, password_hash, member_id) VALUES (?, ?, ?, ?, ?)",
+                (user_id, name, email, pw_hash, member_id),
+            )
+            conn.commit()
+            user_name = name
+
+        return {
+            "success": True,
+            "data": {
+                "user": {"id": user_id, "name": user_name, "email": email, "memberId": member_id},
+                "accessToken": create_access_token(user_id, email),
                 "refreshToken": create_refresh_token(user_id),
             },
         }

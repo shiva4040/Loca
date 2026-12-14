@@ -105,38 +105,54 @@ class RealAuthRepository(
                 put("password", password)
             }
             val res = networkService.apiPost("/auth/login", payload)
-            val userObj = res.getJSONObject("user")
-            val accessToken = res.getString("accessToken")
-            val refreshToken = res.optString("refreshToken", "")
-            val memberId = userObj.optString("memberId", "")
-
-            val user = User(
-                id = userObj.getString("id"),
-                name = userObj.getString("name"),
-                email = userObj.getString("email"),
-                phone = userObj.optString("phone", "").ifBlank { null },
-                avatarUrl = userObj.optString("avatarUrl", "").ifBlank { null },
-                memberId = memberId
-            )
-
-            secureStorage.saveTokens(accessToken, refreshToken)
-            secureStorage.saveUser(
-                userId = user.id,
-                email = user.email,
-                name = user.name,
-                phone = user.phone,
-                memberId = user.memberId
-            )
-
-            _currentUser.value = user
-            _isAuthenticated.value = true
-            networkService.setAuth(user.id, accessToken)
-
-            Result.success(user)
+            Result.success(completeAuthSession(res))
         } catch (e: Exception) {
             Log.e(TAG, "Login failed: ${e.message}")
             Result.failure(e)
         }
+    }
+
+    override suspend fun loginWithGoogle(idToken: String): Result<User> {
+        return try {
+            val payload = JSONObject().apply {
+                put("idToken", idToken)
+            }
+            val res = networkService.apiPost("/auth/google", payload)
+            Result.success(completeAuthSession(res))
+        } catch (e: Exception) {
+            Log.e(TAG, "Google login failed: ${e.message}")
+            Result.failure(e)
+        }
+    }
+
+    private fun completeAuthSession(res: JSONObject): User {
+        val userObj = res.getJSONObject("user")
+        val accessToken = res.getString("accessToken")
+        val refreshToken = res.optString("refreshToken", "")
+        val memberId = userObj.optString("memberId", "")
+
+        val user = User(
+            id = userObj.getString("id"),
+            name = userObj.getString("name"),
+            email = userObj.getString("email"),
+            phone = userObj.optString("phone", "").ifBlank { null },
+            avatarUrl = userObj.optString("avatarUrl", "").ifBlank { null },
+            memberId = memberId
+        )
+
+        secureStorage.saveTokens(accessToken, refreshToken)
+        secureStorage.saveUser(
+            userId = user.id,
+            email = user.email,
+            name = user.name,
+            phone = user.phone,
+            memberId = user.memberId
+        )
+
+        _currentUser.value = user
+        _isAuthenticated.value = true
+        networkService.setAuth(user.id, accessToken)
+        return user
     }
 
     override suspend fun signup(name: String, email: String, password: String): Result<User> {
