@@ -3,13 +3,31 @@ import RadarCanvas from '../components/RadarCanvas.jsx';
 
 const VERSIONS = [
   {
-    version: 'v2.4.4',
+    version: 'v2.4.6',
     tag: 'LATEST',
     tagClass: 'latest',
     commit: 'release',
-    title: 'Modern Loca Icon, Fixed Google & Demo Login, & loca.apk',
+    title: 'Full A-to-Z Modern UI Redesign & loca.apk',
     tags: ['latest', 'safety', 'maps'],
     featured: true,
+    downloadUrl: 'https://github.com/shiva4040/Loca/releases/latest/download/loca.apk',
+    summary:
+      'Complete modern visual polish across every Android screen, card, floating control, and button with crisp borders and high contrast.',
+    changelog: [
+      'Redesigned NeuSkeuoComponents & LocaColors to clean modern surfaces with hairline borders',
+      'Updated HomeScreen map authorization prompt and bottom sheet polish',
+      'Locked official Android release artifact filename to loca.apk',
+    ],
+    meta: ['Target SDK: 34 · Min SDK: 26', 'File: loca.apk'],
+  },
+  {
+    version: 'v2.4.4',
+    tag: 'STABLE',
+    tagClass: 'stable',
+    commit: 'release',
+    title: 'Modern Loca Icon, Fixed Google & Demo Login, & loca.apk',
+    tags: ['safety', 'maps'],
+    featured: false,
     downloadUrl: 'https://github.com/shiva4040/Loca/releases/download/v2.4.4/loca.apk',
     summary:
       'Updates the Loca app icon, locks the official package filename to loca.apk, fixes 401 demo login, and adds Google Sign-In fallback.',

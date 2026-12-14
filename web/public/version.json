@@ -1,6 +1,6 @@
 {
-  "versionName": "2.4.4",
-  "versionCode": 2,
+  "versionName": "2.4.6",
+  "versionCode": 3,
   "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-  "releaseNotes": "Fixed demo login 401, Google Sign-In sheet fallback, modern Loca icon, and direct loca.apk download."
+  "releaseNotes": "Full A-to-Z modern UI redesign across all screens and buttons, plus clearer Map authorization status."
 }

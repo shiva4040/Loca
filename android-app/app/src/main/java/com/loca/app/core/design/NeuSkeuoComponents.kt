@@ -42,64 +42,52 @@ import androidx.compose.ui.unit.sp
  * and realistic physical material depth.
  */
 object NeuColors {
-    // Alabaster/Ceramic Canvas that allows bright white specular highlights to gleam
-    val CanvasBackground = Color(0xFFEFF3F8)
-    val CanvasBackgroundSubtle = Color(0xFFF4F7FB)
+    // Crisp Modern Canvas
+    val CanvasBackground = Color(0xFFF6F8FC)
+    val CanvasBackgroundSubtle = Color(0xFFF8FAFC)
 
-    // Extruded Convex Ceramic Tile
+    // Clean Elevated Surfaces
     val SurfaceConvexTop = Color(0xFFFFFFFF)
-    val SurfaceConvexBottom = Color(0xFFE9EEF5)
+    val SurfaceConvexBottom = Color(0xFFFFFFFF)
 
-    // Recessed / Debossed Inset Well
-    val SurfaceDebossedTop = Color(0xFFDDE4EE)
-    val SurfaceDebossedBottom = Color(0xFFF1F5F9)
+    // Subtle Inset Well
+    val SurfaceDebossedTop = Color(0xFFF1F5F9)
+    val SurfaceDebossedBottom = Color(0xFFF8FAFC)
 
-    // Shadows & Specular Bevels
-    val ShadowDark = Color(0x3564748B)
-    val ShadowDarkSoft = Color(0x2264748B)
+    // Refined Ambient Shadows & Hairline Borders
+    val ShadowDark = Color(0x160F172A)
+    val ShadowDarkSoft = Color(0x0D0F172A)
     val ShadowLight = Color(0xFFFFFFFF)
 
-    val BevelLight = Color(0xEEFFFFFF)
-    val BevelMid = Color(0x55E2E8F0)
-    val BevelDark = Color(0x3594A3B8)
+    val BevelLight = Color(0xFFE2E8F0)
+    val BevelMid = Color(0xFFE2E8F0)
+    val BevelDark = Color(0xFFE2E8F0)
 
-    // Tactile Skeuomorphic Button Colors
-    val PurpleTop = Color(0xFF8252FE)
-    val PurpleMid = Color(0xFF6B38FB)
-    val PurpleBottom = Color(0xFF501CDE)
-    val PurpleShadow = Color(0x556B38FB)
+    // Clean Solid-Tone Modern Accents
+    val PurpleTop = Color(0xFF6B38FB)
+    val PurpleMid = Color(0xFF6332F2)
+    val PurpleBottom = Color(0xFF5B2BE6)
+    val PurpleShadow = Color(0x286B38FB)
 
-    val RedTop = Color(0xFFFF4D4D)
+    val RedTop = Color(0xFFEF4444)
     val RedMid = Color(0xFFEF4444)
-    val RedBottom = Color(0xFFB91C1C)
-    val RedShadow = Color(0x66EF4444)
+    val RedBottom = Color(0xFFDC2626)
+    val RedShadow = Color(0x33EF4444)
 
-    val GreenTop = Color(0xFF34D399)
+    val GreenTop = Color(0xFF10B981)
     val GreenMid = Color(0xFF10B981)
-    val GreenBottom = Color(0xFF047857)
+    val GreenBottom = Color(0xFF059669)
 
-    val AmberTop = Color(0xFFFBBF24)
+    val AmberTop = Color(0xFFF59E0B)
     val AmberBottom = Color(0xFFD97706)
 }
 
-/**
- * Skeuomorphic Chamfer Border:
- * Simulates a physical 3D beveled edge that catches light at top-left
- * and dips into ambient shadow at bottom-right.
- */
 fun skeuoBevelBorder(
-    width: Dp = 1.2.dp,
-    lightColor: Color = NeuColors.BevelLight,
-    darkColor: Color = NeuColors.BevelDark
+    width: Dp = 1.dp,
+    lightColor: Color = Color(0xFFE2E8F0),
+    darkColor: Color = Color(0xFFE2E8F0)
 ): BorderStroke {
-    return BorderStroke(
-        width = width,
-        brush = Brush.linearGradient(
-            colors = listOf(lightColor, lightColor.copy(alpha = 0.5f), darkColor.copy(alpha = 0.1f), darkColor),
-            start = Offset(0f, 0f),
-            end = Offset.Infinite
-        )
-    )
+    return BorderStroke(width = width, color = lightColor)
 }
 
 /**
@@ -136,7 +124,7 @@ fun neuDebossedBrush(
 fun NeuCard(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(20.dp),
-    elevation: Dp = 6.dp,
+    elevation: Dp = 2.dp,
     borderWidth: Dp = 1.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
@@ -236,7 +224,7 @@ fun NeuIconButton(
     iconSize: Dp = 20.dp,
     iconTint: Color = LocaColors.TextDark,
     isActive: Boolean = false,
-    elevation: Dp = 5.dp
+    elevation: Dp = 2.dp
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -319,7 +307,7 @@ fun NeuButton(
     isEmergency: Boolean = false,
     enabled: Boolean = true,
     shape: Shape = PillShape,
-    elevation: Dp = 6.dp
+    elevation: Dp = 2.dp
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()

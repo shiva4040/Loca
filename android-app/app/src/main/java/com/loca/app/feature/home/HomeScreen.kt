@@ -714,7 +714,7 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Map tiles unavailable · Checking authorization",
+                        text = "Map tiles unavailable · Check Maps API key & SHA-1",
                         style = MaterialTheme.typography.bodyMedium.copy(
                             color = LocaColors.TextPrimary,
                             fontSize = 12.sp

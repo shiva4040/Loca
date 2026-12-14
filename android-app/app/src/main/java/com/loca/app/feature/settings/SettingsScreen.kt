@@ -26,6 +26,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.loca.app.LocaApplication
 import com.loca.app.core.design.*
+import com.loca.app.core.update.AppUpdateChecker
+import com.loca.app.core.update.AppUpdateInfo
+import kotlinx.coroutines.launch
 import com.loca.app.core.location.LocaLocationService
 import com.loca.app.data.model.AccidentSensitivity
 import com.loca.app.data.model.TrackingMode
@@ -694,7 +697,165 @@ fun SettingsScreen(
                     }
                 }
 
-                // 5. About Product
+                // 5. Security, Safety & In-App Updates
+                item {
+                    val prefs = LocaApplication.instance.locaPreferences
+                    var autoLogoutEnabled by remember { mutableStateOf(prefs.autoLogoutOnScreenOff) }
+                    var phoneDropEnabled by remember { mutableStateOf(prefs.phoneDropAlertEnabled) }
+
+                    var checkingUpdate by remember { mutableStateOf(false) }
+                    var foundUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
+                    var updateStatusText by remember { mutableStateOf("Current version: v${AppUpdateChecker.getCurrentVersionName(context)}") }
+                    var isDownloadingApk by remember { mutableStateOf(false) }
+                    var apkProgress by remember { mutableIntStateOf(0) }
+                    val updateScope = rememberCoroutineScope()
+
+                    Text(
+                        text = "SECURITY & SAFETY",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.sp,
+                            color = Color(0xFF6B7280)
+                        )
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.White,
+                        shadowElevation = 1.dp,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Auto-Logout on Screen Off", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
+                                    Text("Requires login again when screen locks or app closes", style = MaterialTheme.typography.bodySmall, color = Color(0xFF6B7280))
+                                }
+                                Switch(
+                                    checked = autoLogoutEnabled,
+                                    onCheckedChange = {
+                                        autoLogoutEnabled = it
+                                        prefs.autoLogoutOnScreenOff = it
+                                    },
+                                    colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = LocaColors.Life360Purple)
+                                )
+                            }
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = Color(0xFFF3F4F6))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Phone-Drop Impact Alert", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
+                                    Text("Record & surface a check-in prompt on high-G phone drops", style = MaterialTheme.typography.bodySmall, color = Color(0xFF6B7280))
+                                }
+                                Switch(
+                                    checked = phoneDropEnabled,
+                                    onCheckedChange = {
+                                        phoneDropEnabled = it
+                                        prefs.phoneDropAlertEnabled = it
+                                    },
+                                    colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = LocaColors.Life360Purple)
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    Text(
+                        text = "APP UPDATES",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.sp,
+                            color = Color(0xFF6B7280)
+                        )
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.White,
+                        shadowElevation = 1.dp,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text("In-App Updates", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(updateStatusText, style = MaterialTheme.typography.bodySmall, color = Color(0xFF6B7280))
+
+                            if (isDownloadingApk) {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                LinearProgressIndicator(
+                                    progress = { apkProgress / 100f },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = LocaColors.Life360Purple
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text("Downloading loca.apk ($apkProgress%)...", style = MaterialTheme.typography.bodySmall, color = LocaColors.Life360Purple)
+                            }
+
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedButton(
+                                    enabled = !checkingUpdate && !isDownloadingApk,
+                                    shape = PillShape,
+                                    onClick = {
+                                        checkingUpdate = true
+                                        updateStatusText = "Checking for updates..."
+                                        updateScope.launch {
+                                            val info = AppUpdateChecker.checkForUpdate(context)
+                                            checkingUpdate = false
+                                            foundUpdate = info
+                                            updateStatusText = if (info != null) {
+                                                "Update v${info.versionName} available: ${info.releaseNotes}"
+                                            } else {
+                                                "You are on the latest version (v${AppUpdateChecker.getCurrentVersionName(context)})."
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    Text(if (checkingUpdate) "Checking..." else "Check Updates")
+                                }
+
+                                foundUpdate?.let { info ->
+                                    Button(
+                                        enabled = !isDownloadingApk,
+                                        shape = PillShape,
+                                        colors = ButtonDefaults.buttonColors(containerColor = LocaColors.Life360Purple),
+                                        onClick = {
+                                            isDownloadingApk = true
+                                            updateScope.launch {
+                                                AppUpdateChecker.downloadAndInstallApk(
+                                                    context = context,
+                                                    downloadUrl = info.downloadUrl,
+                                                    onProgress = { pct -> apkProgress = pct },
+                                                    onError = { err ->
+                                                        isDownloadingApk = false
+                                                        updateStatusText = "Update error: $err"
+                                                    }
+                                                )
+                                                isDownloadingApk = false
+                                            }
+                                        }
+                                    ) {
+                                        Text(if (isDownloadingApk) "Downloading..." else "Download & Install")
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+                }
+
+                // 6. About Product
                 item {
                     Text(
                         text = "ABOUT PRODUCT",
@@ -714,7 +875,7 @@ fun SettingsScreen(
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text("Loca Safety Platform", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
-                            Text("Version 2.4.0-prod · Native Android Kotlin Edition", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6B7280))
+                            Text("Version ${AppUpdateChecker.getCurrentVersionName(context)} · Native Android Kotlin Edition", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6B7280))
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = "Stay connected. Know where they are. Know when something changes. Get help when it matters.",

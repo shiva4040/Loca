@@ -10,15 +10,16 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.content.ContextCompat
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.loca.app.core.design.LocaTheme
 import com.loca.app.core.navigation.LocaNavGraph
 import com.loca.app.core.update.AppUpdateChecker
 import com.loca.app.core.update.AppUpdateInfo
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -44,6 +45,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             LocaTheme {
                 var updateInfo by remember { mutableStateOf<AppUpdateInfo?>(null) }
+                var isDownloadingUpdate by remember { mutableStateOf(false) }
+                var downloadProgress by remember { mutableIntStateOf(0) }
+                var downloadError by remember { mutableStateOf<String?>(null) }
+                val updateScope = rememberCoroutineScope()
 
                 LaunchedEffect(Unit) {
                     updateInfo = AppUpdateChecker.checkForUpdate(this@MainActivity)
@@ -53,21 +58,54 @@ class MainActivity : ComponentActivity() {
 
                 updateInfo?.let { info ->
                     AlertDialog(
-                        onDismissRequest = { updateInfo = null },
+                        onDismissRequest = { if (!isDownloadingUpdate) updateInfo = null },
                         title = { Text("Update Available (v${info.versionName})") },
-                        text = { Text(info.releaseNotes) },
+                        text = {
+                            Column {
+                                Text(info.releaseNotes)
+                                if (isDownloadingUpdate) {
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    LinearProgressIndicator(
+                                        progress = { downloadProgress / 100f },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Text("Downloading loca.apk ($downloadProgress%)...")
+                                }
+                                downloadError?.let { err ->
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(err, color = MaterialTheme.colorScheme.error)
+                                }
+                            }
+                        },
                         confirmButton = {
-                            Button(onClick = {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(info.downloadUrl))
-                                startActivity(intent)
-                                updateInfo = null
-                            }) {
-                                Text("Update Now")
+                            Button(
+                                enabled = !isDownloadingUpdate,
+                                onClick = {
+                                    isDownloadingUpdate = true
+                                    downloadError = null
+                                    updateScope.launch {
+                                        AppUpdateChecker.downloadAndInstallApk(
+                                            context = this@MainActivity,
+                                            downloadUrl = info.downloadUrl,
+                                            onProgress = { pct -> downloadProgress = pct },
+                                            onError = { msg ->
+                                                isDownloadingUpdate = false
+                                                downloadError = msg
+                                            }
+                                        )
+                                        isDownloadingUpdate = false
+                                    }
+                                }
+                            ) {
+                                Text(if (isDownloadingUpdate) "Downloading..." else "Download & Install")
                             }
                         },
                         dismissButton = {
-                            TextButton(onClick = { updateInfo = null }) {
-                                Text("Later")
+                            if (!isDownloadingUpdate) {
+                                TextButton(onClick = { updateInfo = null }) {
+                                    Text("Later")
+                                }
                             }
                         }
                     )
