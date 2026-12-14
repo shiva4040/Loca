@@ -3,22 +3,22 @@ import RadarCanvas from '../components/RadarCanvas.jsx';
 
 const VERSIONS = [
   {
-    version: 'v2.5.0',
+    version: 'v2.5.6',
     tag: 'LATEST',
     tagClass: 'latest',
     commit: 'release',
-    title: 'Multi-Platform Native Release (Android · iOS · Desktop · Web)',
+    title: 'Multi-Platform Release (Android · Windows · Linux · iOS · Web)',
     tags: ['latest', 'safety', 'maps'],
     featured: true,
     downloadUrl: 'https://github.com/shiva4040/Loca/releases/latest/download/loca.apk',
     summary:
-      'Unified v2.5.0 release across 100% Native Kotlin Android, Native SwiftUI iOS, Native Desktop console, React Web, and Python FastAPI + SQL.',
+      'Unified v2.5.6 release with separate installers for Android (loca.apk), Windows (Loca-Windows.exe), Linux (Loca-Linux), iOS SwiftUI (Loca-iOS-SwiftUI.zip), and Web (Loca-Web-Portal.zip).',
     changelog: [
-      'Added 100% Native SwiftUI iOS app (ios-app/) with URLSessionWebSocketTask',
-      'Added Native Desktop Safety Console (desktop-app/main.py) with zero WebView',
-      'Clean modern Android UI with in-app loca.apk updater and Phone-Drop alerts',
+      'Clean light-mode Safety UI + real Free/Silver/Gold Membership tiers',
+      'Silent background monitoring with no persistent notification drawer banner',
+      'Separate Windows (.exe), Linux binary, iOS SwiftUI, Web bundle, and Android APK builds',
     ],
-    meta: ['Target SDK: 34 · Min SDK: 26', 'File: loca.apk'],
+    meta: ['Android · Windows · Linux · iOS · Web', 'Files: loca.apk, Loca-Windows.exe, Loca-Linux'],
   },
   {
     version: 'v2.4.9',
@@ -174,6 +174,35 @@ export default function Downloads({ navigate }) {
 
   return (
     <>
+      <section className="page-hero">
+        <div className="container">
+          <div className="hero-badge">
+            <span className="dot" />
+            <span>ALL PLATFORMS · v2.5.6</span>
+          </div>
+          <h1>Download LOCA for Your Device</h1>
+          <p className="hero-subtitle">
+            Choose your platform below—Android APK, Windows PC, Linux binary, iOS SwiftUI package, or Web Portal.
+          </p>
+          <div className="hero-actions" style={{ marginTop: 18, flexWrap: 'wrap', gap: 10 }}>
+            <a className="btn btn-primary" href="https://github.com/shiva4040/Loca/releases/latest/download/loca.apk">
+              Android (.apk)
+            </a>
+            <a className="btn btn-ghost" href="https://github.com/shiva4040/Loca/releases/latest/download/Loca-Windows.exe">
+              Windows (.exe)
+            </a>
+            <a className="btn btn-ghost" href="https://github.com/shiva4040/Loca/releases/latest/download/Loca-Linux">
+              Linux (Binary)
+            </a>
+            <a className="btn btn-ghost" href="https://github.com/shiva4040/Loca/releases/latest/download/Loca-iOS-SwiftUI.zip">
+              iOS (SwiftUI .zip)
+            </a>
+            <a className="btn btn-ghost" href="https://github.com/shiva4040/Loca/releases/latest/download/Loca-Web-Portal.zip">
+              Web Bundle (.zip)
+            </a>
+          </div>
+        </div>
+      </section>
       <main className="downloads-main">
         <RadarCanvas subtle />
 

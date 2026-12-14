@@ -32,11 +32,62 @@ jobs:
         run: |
           npm ci
           npm run build
+          cd dist && zip -r ../../Loca-Web-Portal.zip .
+      - name: Upload Web Portal Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: loca-web
+          path: Loca-Web-Portal.zip
+
+  desktop-windows-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build Windows Executable (Loca-Windows.exe)
+        run: |
+          pip install httpx pyinstaller
+          pyinstaller --onefile --windowed --name Loca-Windows desktop-app/main.py
+      - name: Upload Windows Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: loca-windows
+          path: dist/Loca-Windows.exe
+
+  desktop-linux-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build Linux Binary (Loca-Linux)
+        run: |
+          sudo apt-get update && sudo apt-get install -y python3-tk
+          pip install httpx pyinstaller
+          pyinstaller --onefile --name Loca-Linux desktop-app/main.py
+      - name: Upload Linux Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: loca-linux
+          path: dist/Loca-Linux
+
+  ios-swift-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package Native SwiftUI iOS Source
+        run: zip -r Loca-iOS-SwiftUI.zip ios-app
+      - name: Upload iOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: loca-ios
+          path: Loca-iOS-SwiftUI.zip
 
   android-kotlin-build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -67,8 +118,25 @@ jobs:
         with:
           name: loca-apk
           path: dist-apk/loca.apk
-      - name: Publish GitHub Release on Tag
-        if: startsWith(github.ref, 'refs/tags/v')
+
+  publish-release:
+    needs: [python-backend-test, react-web-build, desktop-windows-build, desktop-linux-build, ios-swift-package, android-kotlin-build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download All Platform Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Publish Multi-Platform GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist-apk/loca.apk
+          files: |
+            release-assets/loca.apk
+            release-assets/Loca-Windows.exe
+            release-assets/Loca-Linux
+            release-assets/Loca-iOS-SwiftUI.zip
+            release-assets/Loca-Web-Portal.zip
