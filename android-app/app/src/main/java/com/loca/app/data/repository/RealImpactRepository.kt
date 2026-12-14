@@ -225,11 +225,19 @@ class RealImpactRepository(
             enrichedEvent.confidenceScore >= 0.70f &&
             runCatching { com.loca.app.LocaApplication.instance.locaPreferences.phoneDropAlertEnabled }.getOrDefault(true)
         ) {
-            // Surface lightweight safety check when a high-confidence phone drop is recorded
+            // Surface Life360-style check-in & local notification when a high-confidence phone drop is recorded
             _activeSafetyCheckEvent.value = enrichedEvent
+            runCatching {
+                com.loca.app.core.notification.LocaNotificationHelper.showGeneralAlert(
+                    context = context,
+                    notificationId = (enrichedEvent.detectedAtMillis % 100000).toInt() + 2000,
+                    title = "Phone Drop Detected",
+                    body = "Possible impact recorded (${(enrichedEvent.confidenceScore * 100).toInt()}% confidence). Open Loca to confirm you're safe."
+                )
+            }
             com.loca.app.core.diagnostics.ImpactPipelineLogger.log(
                 stage = com.loca.app.core.diagnostics.PipelineStage.VIEWMODEL_UI,
-                message = "Phone drop recorded & safety check surfaced (${(enrichedEvent.confidenceScore * 100).toInt()}%)",
+                message = "Phone drop recorded, notification posted & safety check surfaced (${(enrichedEvent.confidenceScore * 100).toInt()}%)",
                 eventType = enrichedEvent.eventType.name,
                 severity = enrichedEvent.severity.name
             )

@@ -1,6 +1,6 @@
 {
-  "versionName": "2.4.6",
-  "versionCode": 3,
+  "versionName": "2.4.7",
+  "versionCode": 4,
   "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-  "releaseNotes": "Full A-to-Z modern UI redesign across all screens and buttons, plus clearer Map authorization status."
+  "releaseNotes": "Life360-style Phone Drop notification & safety check-in alert."
 }
