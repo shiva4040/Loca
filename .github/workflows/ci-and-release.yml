@@ -43,8 +43,9 @@ jobs:
           java-version: '17'
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-      - name: Remove Linux-specific java.home override if any & run tests + APK
+      - name: Run Android unit tests & build APKs
         run: |
+          chmod +x gradlew
           ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
       - name: Upload APK Artifacts
         uses: actions/upload-artifact@v4
