@@ -583,6 +583,7 @@ class LocaNetworkService(
 
                 "EMERGENCY_ALERT", "EMERGENCY_SOS", "SOS_CREATED", "IMPACT_ALERT" -> {
                     val cId = json.optString("circleId", currentCircleId)
+                    val type = json.optString("type")
                     val alertType = json.optString("eventType", json.optString("event", "MANUAL_SOS"))
                     if (type == "IMPACT_ALERT") {
                         runCatching {
