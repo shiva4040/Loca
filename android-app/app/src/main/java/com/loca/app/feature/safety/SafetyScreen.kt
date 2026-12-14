@@ -105,6 +105,7 @@ fun SafetyScreen(
                             style = MaterialTheme.typography.bodySmall.copy(color = LocaColors.TextDarkSecondary)
                         )
                     }
+                }
             }
 
             LazyColumn(
