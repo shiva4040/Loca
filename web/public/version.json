@@ -1,6 +1,6 @@
 {
-  "versionName": "2.5.2",
-  "versionCode": 9,
+  "versionName": "2.5.3",
+  "versionCode": 10,
   "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-  "releaseNotes": "v2.5.2: Permanent keystore signing for seamless Google Sign-In & in-app updates, plus Forgot Password & Google Account Recovery."
+  "releaseNotes": "v2.5.3: Fixed CI keystore path so every APK shares the permanent SHA-1 for Google Sign-In & seamless updates."
 }

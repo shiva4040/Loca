@@ -26,8 +26,8 @@ android {
         applicationId = "com.loca.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "2.5.2"
+        versionCode = 10
+        versionName = "2.5.3"
         base.archivesName.set("loca")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -43,6 +43,15 @@ android {
         val googleWebClientId = (localProperties.getProperty("GOOGLE_WEB_CLIENT_ID")
             ?: project.findProperty("GOOGLE_WEB_CLIENT_ID") as String?) ?: ""
         resValue("string", "google_web_client_id", googleWebClientId)
+    }
+
+    signingConfigs {
+        getByName("debug") {
+            val ciKeystore = file("ci-debug.keystore")
+            if (ciKeystore.exists()) {
+                storeFile = ciKeystore
+            }
+        }
     }
 
     buildTypes {
