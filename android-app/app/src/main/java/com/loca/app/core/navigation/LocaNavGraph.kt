@@ -124,22 +124,37 @@ fun LocaNavGraph(
 
             composable(Screen.Driving.route) {
                 DrivingScreen(
-                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateBack = {
+                        if (!navController.popBackStack(Screen.Location.route, inclusive = false)) {
+                            navController.navigate(Screen.Location.route) { popUpTo(0) { inclusive = true } }
+                        }
+                    },
                     onNavigateToHistory = { navController.navigate(Screen.History.route) }
                 )
             }
 
             composable(Screen.Safety.route) {
                 SafetyScreen(
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = {
+                        if (!navController.popBackStack(Screen.Location.route, inclusive = false)) {
+                            navController.navigate(Screen.Location.route) { popUpTo(0) { inclusive = true } }
+                        }
+                    }
                 )
             }
 
             composable(Screen.Members.route) {
                 MembersScreen(
-                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateBack = {
+                        if (!navController.popBackStack(Screen.Location.route, inclusive = false)) {
+                            navController.navigate(Screen.Location.route) { popUpTo(0) { inclusive = true } }
+                        }
+                    },
                     onMemberClick = {
-                        navController.navigate(Screen.Location.route)
+                        navController.navigate(Screen.Location.route) {
+                            popUpTo(Screen.Location.route) { inclusive = false }
+                            launchSingleTop = true
+                        }
                     }
                 )
             }
@@ -172,7 +187,11 @@ fun LocaNavGraph(
 
             composable(Screen.Settings.route) {
                 SettingsScreen(
-                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateBack = {
+                        if (!navController.popBackStack(Screen.Location.route, inclusive = false)) {
+                            navController.navigate(Screen.Location.route) { popUpTo(0) { inclusive = true } }
+                        }
+                    },
                     onLogout = {
                         navController.navigate(Screen.Login.route) {
                             popUpTo(0) { inclusive = true }
@@ -187,12 +206,17 @@ fun LocaNavGraph(
             Life360BottomBar(
                 currentRoute = currentDestination ?: Screen.Location.route,
                 onItemClick = { screen ->
-                    navController.navigate(screen.route) {
-                        popUpTo(navController.graph.findStartDestination().id) {
-                            saveState = true
+                    if (screen.route == Screen.Location.route) {
+                        navController.popBackStack(Screen.Location.route, inclusive = false)
+                    } else {
+                        navController.navigate(screen.route) {
+                            popUpTo(Screen.Location.route) {
+                                inclusive = false
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
                         }
-                        launchSingleTop = true
-                        restoreState = true
                     }
                 },
                 modifier = Modifier

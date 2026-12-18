@@ -2,8 +2,10 @@ import hashlib
 import json
 import os
 import secrets
+import smtplib
 import time
 import uuid
+from email.message import EmailMessage
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Set
@@ -63,11 +65,18 @@ def seed_demo_user() -> None:
         conn.close()
 
 
+google_http_client = httpx.AsyncClient(
+    timeout=httpx.Timeout(12.0, connect=5.0),
+    limits=httpx.Limits(max_keepalive_connections=10, max_connections=20),
+)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_database()
     seed_demo_user()
     yield
+    await google_http_client.aclose()
 
 
 app = FastAPI(title="Loca Python Backend", version="2.4.0", lifespan=lifespan)
@@ -207,18 +216,17 @@ def app_version():
     return {
         "success": True,
         "data": {
-            "versionName": "2.5.7",
-            "versionCode": 14,
+            "versionName": "2.5.8",
+            "versionCode": 15,
             "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-            "releaseNotes": "v2.5.7: Fixed Circle creation & all backend API endpoints (Circles, Join Codes, Places, Locations, Notifications, SOS, & Profile).",
+            "releaseNotes": "v2.5.8: Faster Google Sign-In with backend warm-up, 65s cold-start tolerance, and 1-tap Back navigation.",
         },
     }
 
 
 @app.post("/api/auth/google")
 async def google_auth(body: GoogleAuthReq):
-    async with httpx.AsyncClient(timeout=8.0) as client:
-        resp = await client.get("https://oauth2.googleapis.com/tokeninfo", params={"id_token": body.idToken})
+    resp = await google_http_client.get("https://oauth2.googleapis.com/tokeninfo", params={"id_token": body.idToken})
     if resp.status_code != 200:
         raise HTTPException(status_code=401, detail="Invalid Google ID token")
 
@@ -316,14 +324,35 @@ def forgot_password(body: ForgotPasswordReq):
             (email, otp, expires_at),
         )
         conn.commit()
-        return {
-            "success": True,
-            "data": {
-                "message": "6-digit verification code generated for your Loca account.",
-                "verificationCode": otp,
-                "expiresInSeconds": 600,
-            },
+
+        smtp_user = os.getenv("SMTP_USER", "").strip()
+        smtp_pass = os.getenv("SMTP_PASS", "").strip()
+        smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
+        smtp_port = int(os.getenv("SMTP_PORT", "587"))
+        email_sent = False
+        if smtp_user and smtp_pass:
+            try:
+                msg = EmailMessage()
+                msg["Subject"] = "LOCA Password Reset OTP"
+                msg["From"] = smtp_user
+                msg["To"] = email
+                msg.set_content(f"Your LOCA password reset OTP code is: {otp}\n\nThis code is valid for 10 minutes.")
+                with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as server:
+                    server.starttls()
+                    server.login(smtp_user, smtp_pass)
+                    server.send_message(msg)
+                email_sent = True
+            except Exception:
+                email_sent = False
+
+        payload: Dict[str, Any] = {
+            "message": "6-digit OTP sent to your email." if email_sent else "6-digit OTP generated for your Loca account.",
+            "emailSent": email_sent,
+            "expiresInSeconds": 600,
         }
+        if not email_sent:
+            payload["verificationCode"] = otp
+        return {"success": True, "data": payload}
     finally:
         conn.close()
 

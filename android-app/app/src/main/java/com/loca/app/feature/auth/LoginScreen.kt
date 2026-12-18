@@ -51,6 +51,13 @@ fun LoginScreen(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
+    // Pre-warm Render backend as soon as LoginScreen opens so Google/Email login is instant
+    LaunchedEffect(Unit) {
+        runCatching {
+            com.loca.app.LocaApplication.instance.networkService.apiGet("/health")
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -265,7 +272,7 @@ fun LoginScreen(
                             text = {
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                     Text(
-                                        text = "Verify your Loca account email with a 6-digit code, or open Google Account Recovery for your Google password.",
+                                        text = "Enter your email address to receive a 6-digit OTP verification code and create a new password.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Color(0xFF6B7280)
                                     )
@@ -300,21 +307,6 @@ fun LoginScreen(
                                             style = MaterialTheme.typography.bodySmall,
                                             color = if (dialogIsError) Color(0xFFDC2626) else LocaColors.SafetyGreen
                                         )
-                                    }
-                                    OutlinedButton(
-                                        onClick = {
-                                            val recoveryIntent = Intent(
-                                                Intent.ACTION_VIEW,
-                                                Uri.parse("https://accounts.google.com/signin/recovery")
-                                            )
-                                            context.startActivity(recoveryIntent)
-                                        },
-                                        shape = PillShape,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Google Account Recovery (SMS/Email)", fontSize = 12.sp)
                                     }
                                 }
                             },

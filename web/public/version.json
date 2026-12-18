@@ -1,6 +1,6 @@
 {
-  "versionName": "2.5.7",
-  "versionCode": 14,
+  "versionName": "2.5.8",
+  "versionCode": 15,
   "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-  "releaseNotes": "v2.5.7: Fixed Circle creation & all backend API endpoints (Circles, Join Codes, Places, Locations, Notifications, SOS, & Profile)."
+  "releaseNotes": "v2.5.8: Faster Google Sign-In with backend warm-up, 65s cold-start tolerance, and 1-tap Back navigation."
 }
