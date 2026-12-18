@@ -38,15 +38,37 @@ def test_full_python_sql_and_security_flow():
         token_b = reg_b.json()["data"]["accessToken"]
         headers_b = {"Authorization": f"Bearer {token_b}"}
 
-        # 4. Profile
+        # 4. Profile & Update
         me = client.get("/api/users/me", headers=headers_a)
         assert me.status_code == 200
-        assert me.json()["data"]["member_id"].startswith("LOC-")
+        assert me.json()["data"]["user"]["memberId"].startswith("LOC-")
+        me_patch = client.patch("/api/users/me", json={"phone": "+919999999999"}, headers=headers_a)
+        assert me_patch.status_code == 200
+        assert me_patch.json()["data"]["user"]["phone"] == "+919999999999"
 
-        # 5. Create Circle
+        # 5. Create Circle & List Circles
         circle = client.post("/api/circles", json={"name": "Alpha Family"}, headers=headers_a)
         assert circle.status_code == 201
-        circle_id = circle.json()["data"]["id"]
+        circle_obj = circle.json()["data"]["circle"]
+        circle_id = circle_obj["id"]
+        join_code = circle_obj["inviteCode"]
+        assert len(join_code) >= 4
+
+        listed = client.get("/api/circles", headers=headers_a)
+        assert listed.status_code == 200
+        assert len(listed.json()["data"]["circles"]) == 1
+
+        # 5b. Places & Notifications
+        place = client.post(
+            "/api/places",
+            json={"circleId": circle_id, "name": "Home", "latitude": 28.6139, "longitude": 77.2090, "radius": 150},
+            headers=headers_a,
+        )
+        assert place.status_code == 201
+        assert place.json()["data"]["place"]["name"] == "Home"
+        assert client.get(f"/api/places?circleId={circle_id}", headers=headers_a).status_code == 200
+        assert client.get("/api/notifications", headers=headers_a).status_code == 200
+        assert client.get(f"/api/circles/{circle_id}/locations", headers=headers_a).status_code == 200
 
         # 6. Cross-circle isolation: Outsider blocked (403)
         blocked_loc = client.post(

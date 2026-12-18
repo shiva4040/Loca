@@ -288,27 +288,44 @@ class HomeViewModel(
     }
 
     fun createCircle(name: String) {
+        if (name.isBlank()) return
         viewModelScope.launch {
-            val created = circleRepository.createCircle(name)
-            circleRepository.selectCircle(created.id)
-            _uiState.update { it.copy(isCreateCircleDialogOpen = false) }
-            showToast("✓ Circle '${created.name}' created!")
+            try {
+                val created = circleRepository.createCircle(name)
+                circleRepository.selectCircle(created.id)
+                _uiState.update { it.copy(isCreateCircleDialogOpen = false) }
+                showToast("✓ Circle '${created.name}' created!")
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isCreateCircleDialogOpen = false) }
+                showToast("Could not create circle: ${e.message ?: "Please try again"}")
+            }
         }
     }
 
     fun updateCircle(circleId: String, name: String) {
+        if (name.isBlank()) return
         viewModelScope.launch {
-            circleRepository.updateCircle(circleId, name)
-            _uiState.update { it.copy(editingCircle = null) }
-            showToast("✓ Circle updated")
+            try {
+                circleRepository.updateCircle(circleId, name)
+                _uiState.update { it.copy(editingCircle = null) }
+                showToast("✓ Circle updated")
+            } catch (e: Exception) {
+                _uiState.update { it.copy(editingCircle = null) }
+                showToast("Could not update circle: ${e.message ?: "Please try again"}")
+            }
         }
     }
 
     fun deleteCircle(circleId: String) {
         viewModelScope.launch {
-            circleRepository.deleteCircle(circleId)
-            _uiState.update { it.copy(deletingCircle = null) }
-            showToast("✓ Circle deleted")
+            try {
+                circleRepository.deleteCircle(circleId)
+                _uiState.update { it.copy(deletingCircle = null) }
+                showToast("✓ Circle deleted")
+            } catch (e: Exception) {
+                _uiState.update { it.copy(deletingCircle = null) }
+                showToast("Could not delete circle")
+            }
         }
     }
 

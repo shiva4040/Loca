@@ -61,7 +61,7 @@ export default function App() {
           >
             <span className="brand-pulse" />
             <span className="brand-name">LOCA</span>
-            <span className="brand-tag">{isDownloads ? 'RELEASES' : 'v2.5.6'}</span>
+            <span className="brand-tag">{isDownloads ? 'RELEASES' : 'v2.5.7'}</span>
           </a>
 
           <div className="nav-links">

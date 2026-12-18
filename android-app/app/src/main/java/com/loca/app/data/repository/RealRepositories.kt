@@ -475,7 +475,7 @@ class RealCircleRepository(
         } else if (circleId.isNotBlank()) {
             try {
                 val res = networkService.apiGet("/circles/$circleId")
-                val cObj = res.getJSONObject("circle")
+                val cObj = res.optJSONObject("circle") ?: res
                 val circle = Circle(
                     id = cObj.getString("id"),
                     name = cObj.getString("name"),
@@ -495,7 +495,7 @@ class RealCircleRepository(
 
     override suspend fun createCircle(name: String): Circle {
         val res = networkService.apiPost("/circles", JSONObject().put("name", name.trim()))
-        val cObj = res.getJSONObject("circle")
+        val cObj = res.optJSONObject("circle") ?: res
         val circle = Circle(
             id = cObj.getString("id"),
             name = cObj.getString("name"),
@@ -692,7 +692,7 @@ class RealCircleRepository(
 
     override suspend fun updateCircle(circleId: String, name: String): Circle {
         val res = networkService.apiPatch("/circles/$circleId", JSONObject().put("name", name.trim()))
-        val cObj = res.getJSONObject("circle")
+        val cObj = res.optJSONObject("circle") ?: res
         val updated = Circle(
             id = cObj.getString("id"),
             name = cObj.getString("name"),

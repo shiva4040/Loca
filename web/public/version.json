@@ -1,6 +1,6 @@
 {
-  "versionName": "2.5.6",
-  "versionCode": 13,
+  "versionName": "2.5.7",
+  "versionCode": 14,
   "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-  "releaseNotes": "v2.5.6: Multi-platform release for Android, Windows, Linux, iOS SwiftUI, and Web Portal."
+  "releaseNotes": "v2.5.7: Fixed Circle creation & all backend API endpoints (Circles, Join Codes, Places, Locations, Notifications, SOS, & Profile)."
 }

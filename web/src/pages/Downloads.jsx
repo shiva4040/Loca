@@ -3,16 +3,16 @@ import RadarCanvas from '../components/RadarCanvas.jsx';
 
 const VERSIONS = [
   {
-    version: 'v2.5.6',
+    version: 'v2.5.7',
     tag: 'LATEST',
     tagClass: 'latest',
     commit: 'release',
-    title: 'Multi-Platform Release (Android · Windows · Linux · iOS · Web)',
+    title: 'Full Circle & Multi-Platform Reliability Fix (v2.5.7)',
     tags: ['latest', 'safety', 'maps'],
     featured: true,
     downloadUrl: 'https://github.com/shiva4040/Loca/releases/latest/download/loca.apk',
     summary:
-      'Unified v2.5.6 release with separate installers for Android (loca.apk), Windows (Loca-Windows.exe), Linux (Loca-Linux), iOS SwiftUI (Loca-iOS-SwiftUI.zip), and Web (Loca-Web-Portal.zip).',
+      'Fixes Circle creation, Join Codes, Places, Locations, Notifications, SOS, and Profile sync across Android, Windows, Linux, iOS, and Web.',
     changelog: [
       'Clean light-mode Safety UI + real Free/Silver/Gold Membership tiers',
       'Silent background monitoring with no persistent notification drawer banner',
@@ -178,7 +178,7 @@ export default function Downloads({ navigate }) {
         <div className="container">
           <div className="hero-badge">
             <span className="dot" />
-            <span>ALL PLATFORMS · v2.5.6</span>
+            <span>ALL PLATFORMS · v2.5.7</span>
           </div>
           <h1>Download LOCA for Your Device</h1>
           <p className="hero-subtitle">
