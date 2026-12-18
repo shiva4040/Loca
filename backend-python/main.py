@@ -216,10 +216,10 @@ def app_version():
     return {
         "success": True,
         "data": {
-            "versionName": "2.5.8",
-            "versionCode": 15,
+            "versionName": "2.5.9",
+            "versionCode": 16,
             "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-            "releaseNotes": "v2.5.8: Faster Google Sign-In with backend warm-up, 65s cold-start tolerance, and 1-tap Back navigation.",
+            "releaseNotes": "v2.5.9: Auto-logout on screen off (ACTION_SCREEN_OFF) & persistent login while screen is on.",
         },
     }
 

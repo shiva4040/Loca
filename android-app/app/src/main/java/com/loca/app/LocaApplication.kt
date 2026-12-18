@@ -1,7 +1,13 @@
 package com.loca.app
 
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.PowerManager
 import android.util.Log
+import androidx.core.content.ContextCompat
 import com.google.android.gms.maps.MapsInitializer
 import com.loca.app.core.preferences.LocaPreferences
 import com.loca.app.core.security.SecureTokenStorage
@@ -82,8 +88,14 @@ class LocaApplication : Application() {
                 secureTokenStorage.saveTokens(newAccessToken, newRefreshToken)
             },
             onAuthExpired = { reason ->
-                Log.w(TAG, "Auth expired: $reason")
-                authRepository.onSessionExpired(reason)
+                val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+                val isScreenOn = pm?.isInteractive ?: true
+                if (!isScreenOn) {
+                    Log.w(TAG, "Auth expired while screen off: $reason")
+                    authRepository.onSessionExpired(reason)
+                } else {
+                    Log.w(TAG, "Ignored background auth expiry while screen is ON: $reason")
+                }
             }
         )
 
@@ -127,6 +139,24 @@ class LocaApplication : Application() {
                 }
             }
         }
+
+        // 7. Auto-logout ONLY when the device screen turns OFF (ACTION_SCREEN_OFF)
+        val screenOffReceiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                if (intent?.action == Intent.ACTION_SCREEN_OFF && authRepository.isAuthenticated.value) {
+                    Log.i(TAG, "Screen turned OFF -> logging out user so next open starts at Login screen.")
+                    applicationScope.launch(Dispatchers.Main) {
+                        authRepository.logout()
+                    }
+                }
+            }
+        }
+        ContextCompat.registerReceiver(
+            this,
+            screenOffReceiver,
+            IntentFilter(Intent.ACTION_SCREEN_OFF),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
     }
 
     companion object {

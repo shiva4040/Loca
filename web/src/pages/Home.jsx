@@ -56,7 +56,7 @@ export default function Home({ navigate }) {
           <div className="hero-copy">
             <div className="pill-badge">
               <span className="dot-live" />
-              <span>LOCA v2.5.8 · MULTI-PLATFORM SAFETY</span>
+              <span>LOCA v2.5.9 · MULTI-PLATFORM SAFETY</span>
             </div>
 
             <h1 className="hero-title">
@@ -78,7 +78,7 @@ export default function Home({ navigate }) {
                   navigate('/downloads');
                 }}
               >
-                <span>Download v2.5.8 (All Platforms)</span>
+                <span>Download v2.5.9 (All Platforms)</span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                   <path d="M5 12h14" />
                   <path d="m12 5 7 7-7 7" />
