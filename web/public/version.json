@@ -1,6 +1,6 @@
 {
-  "versionName": "2.5.9",
-  "versionCode": 16,
+  "versionName": "2.6.0",
+  "versionCode": 17,
   "downloadUrl": "https://github.com/shiva4040/Loca/releases/latest/download/loca.apk",
-  "releaseNotes": "v2.5.9: Auto-logout on screen off (ACTION_SCREEN_OFF) & persistent login while screen is on."
+  "releaseNotes": "v2.6.0: Supabase Postgres persistence support, silent location tracking channel, & background detection survival after app swipe-away."
 }

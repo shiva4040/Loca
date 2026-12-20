@@ -82,17 +82,18 @@ object LocaNotificationHelper {
                 setShowBadge(true)
             }
 
-            // 4. Low-importance tracking channel for foreground service
+            // 4. Minimal-importance silent tracking channel (hidden from status bar)
             val trackingChannel = NotificationChannel(
                 CHANNEL_TRACKING,
                 TRACKING_CHANNEL_NAME,
-                NotificationManager.IMPORTANCE_LOW
+                NotificationManager.IMPORTANCE_MIN
             ).apply {
                 description = TRACKING_CHANNEL_DESC
                 setShowBadge(false)
                 enableVibration(false)
                 vibrationPattern = null
                 setSound(null, null)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_SECRET
             }
 
             notificationManager.createNotificationChannel(emergencyChannel)

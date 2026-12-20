@@ -3,16 +3,16 @@ import RadarCanvas from '../components/RadarCanvas.jsx';
 
 const VERSIONS = [
   {
-    version: 'v2.5.9',
+    version: 'v2.6.0',
     tag: 'LATEST',
     tagClass: 'latest',
     commit: 'release',
-    title: 'Screen-Off Auto-Logout & Session Lock (v2.5.9)',
+    title: 'Supabase Persistence & Silent Background Detection (v2.6.0)',
     tags: ['latest', 'safety', 'maps'],
     featured: true,
     downloadUrl: 'https://github.com/shiva4040/Loca/releases/latest/download/loca.apk',
     summary:
-      'Automatically logs out on device screen-off (ACTION_SCREEN_OFF) so reopening starts at the Login screen, while staying logged in whenever the screen is on.',
+      'Connects the backend to Supabase Postgres for permanent storage, hides the startup location banner, and keeps impact detection alive after swiping away the app.',
     changelog: [
       'Clean light-mode Safety UI + real Free/Silver/Gold Membership tiers',
       'Silent background monitoring with no persistent notification drawer banner',
@@ -178,7 +178,7 @@ export default function Downloads({ navigate }) {
         <div className="container">
           <div className="hero-badge">
             <span className="dot" />
-            <span>ALL PLATFORMS · v2.5.9</span>
+            <span>ALL PLATFORMS · v2.6.0</span>
           </div>
           <h1>Download LOCA for Your Device</h1>
           <p className="hero-subtitle">

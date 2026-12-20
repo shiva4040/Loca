@@ -206,6 +206,32 @@ class LocaSafetyMonitoringService : Service() {
         Log.i(TAG, "LocaSafetyMonitoringService STOPPED cleanly.")
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        super.onTaskRemoved(rootIntent)
+        val app = LocaApplication.instance
+        if (app.locaPreferences.isAccidentProtectionEnabled) {
+            try {
+                val restartIntent = Intent(applicationContext, LocaSafetyMonitoringService::class.java).apply {
+                    action = ACTION_START
+                }
+                val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    android.app.PendingIntent.FLAG_ONE_SHOT or android.app.PendingIntent.FLAG_IMMUTABLE
+                } else {
+                    android.app.PendingIntent.FLAG_ONE_SHOT
+                }
+                val pi = android.app.PendingIntent.getService(applicationContext, 9901, restartIntent, flags)
+                val am = getSystemService(Context.ALARM_SERVICE) as? android.app.AlarmManager
+                am?.set(
+                    android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    android.os.SystemClock.elapsedRealtime() + 1000L,
+                    pi
+                )
+            } catch (e: Exception) {
+                Log.w(TAG, "onTaskRemoved restart scheduling failed: ${e.message}")
+            }
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         stopMonitoringSession()
