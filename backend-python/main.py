@@ -23,7 +23,7 @@ from auth_utils import (
     hash_password,
     verify_password,
 )
-from db import get_connection, init_database
+from db import get_connection, init_database, is_postgres
 
 
 class ConnectionManager:
@@ -179,7 +179,11 @@ def health():
     return {
         "success": True,
         "message": "Loca Python backend is running",
-        "data": {"service": "loca-backend-python", "database": db_status},
+        "data": {
+            "service": "loca-backend-python",
+            "database": db_status,
+            "engine": "postgres" if is_postgres() else "sqlite",
+        },
     }
 
 
