@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="loca_bg_dark">#0A0D14</color>
-    <color name="loca_primary">#3B82F6</color>
+    <color name="loca_bg_dark">#09090B</color>
+    <color name="loca_surface_dark">#111114</color>
+    <color name="loca_primary">#8B5CF6</color>
+    <color name="loca_primary_bright">#A78BFA</color>
     <color name="loca_safety">#10B981</color>
     <color name="loca_emergency">#EF4444</color>
 </resources>

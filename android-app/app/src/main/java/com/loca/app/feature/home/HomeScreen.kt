@@ -385,8 +385,16 @@ fun HomeScreen(
                 elevation = 5.dp
             )
 
-            // Top Right: Places & Notifications
+            // Top Right: Sound toggle (muted by default), Places & Notifications
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val soundController = LocalLocaSound.current
+                Life360FloatingIconButton(
+                    icon = if (soundController.enabled) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                    contentDescription = if (soundController.enabled) "Mute UI sounds" else "Enable UI sounds",
+                    iconTint = if (soundController.enabled) LocaColors.VioletBright else LocaColors.TextSecondary,
+                    onClick = soundController.onToggle
+                )
+
                 Life360FloatingIconButton(
                     icon = Icons.Rounded.Place,
                     contentDescription = "Saved Places",
@@ -822,9 +830,9 @@ fun HomeScreen(
                             }
                         )
                     },
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                color = Color.White,
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                color = LocaColors.GlassSurfaceSheet,
+                border = BorderStroke(1.dp, LocaColors.Hairline)
             ) {
                 Column(
                     modifier = Modifier
@@ -832,22 +840,14 @@ fun HomeScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // 1. Tactile Inset Drag Groove (Tap to toggle expand/collapse)
+                    // 1. Minimal Drag Handle (Tap to toggle expand/collapse)
                     Box(
                         modifier = Modifier
                             .padding(vertical = 4.dp)
                             .width(42.dp)
-                            .height(5.dp)
+                            .height(4.dp)
                             .clip(PillShape)
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(Color(0xFFCBD5E1), Color(0xFFF1F5F9))
-                                )
-                            )
-                            .border(
-                                BorderStroke(0.6.dp, Color(0x5594A3B8)),
-                                PillShape
-                            )
+                            .background(Color(0x33FFFFFF))
                             .clickable { viewModel.setMemberListSheetOpen(!isSheetExpanded) }
                     )
 
@@ -862,9 +862,9 @@ fun HomeScreen(
                     ) {
                         items(categories) { category ->
                             val isSelected = selectedCategory == category
-                            val pillBg = if (isSelected) LocaColors.Life360Purple else Color(0xFFF8FAFC)
-                            val pillBorder = if (isSelected) BorderStroke(1.dp, LocaColors.Life360Purple) else BorderStroke(1.dp, Color(0xFFE2E8F0))
-                            val contentColor = if (isSelected) Color.White else Color(0xFF374151)
+                            val pillBg = if (isSelected) LocaColors.VioletCore else LocaColors.ObsidianElevated
+                            val pillBorder = if (isSelected) BorderStroke(1.dp, LocaColors.VioletBright.copy(alpha = 0.6f)) else BorderStroke(1.dp, LocaColors.HairlineSubtle)
+                            val contentColor = if (isSelected) Color.White else LocaColors.TextSecondary
 
                             Row(
                                 modifier = Modifier

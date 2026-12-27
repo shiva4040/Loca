@@ -66,7 +66,7 @@ fun SafetyScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(LocaColors.ObsidianBg)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -75,7 +75,7 @@ fun SafetyScreen(
                 .fillMaxSize()
                 .padding(horizontal = 20.dp)
         ) {
-            // Life360 Header
+            // Obsidian Safety Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -83,7 +83,10 @@ fun SafetyScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Life360FloatingIconButton(
                         icon = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
@@ -96,16 +99,21 @@ fun SafetyScreen(
                             text = "Driving Safety",
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = LocaColors.TextDark,
+                                color = LocaColors.TextPrimary,
                                 fontSize = 20.sp
                             )
                         )
                         Text(
                             text = "Crash detection, SOS & emergency tools",
-                            style = MaterialTheme.typography.bodySmall.copy(color = LocaColors.TextDarkSecondary)
+                            style = MaterialTheme.typography.bodySmall.copy(color = LocaColors.TextSecondary)
                         )
                     }
                 }
+                AgentStatusPill(
+                    label = if (uiState.isImpactMonitoring) "ARMED" else "PAUSED",
+                    active = uiState.isImpactMonitoring,
+                    accentColor = if (uiState.isImpactMonitoring) LocaColors.SafetyGreenLight else LocaColors.TextTertiary
+                )
             }
 
             LazyColumn(
@@ -137,7 +145,7 @@ fun SafetyScreen(
                                             .clip(CircleShape)
                                             .background(
                                                 Brush.radialGradient(
-                                                    listOf(Color(0xFFDCFCE7), Color(0xFFBBF7D0))
+                                                    listOf(Color(0x3310B981), Color(0x1A10B981))
                                                 )
                                             )
                                             .border(skeuoBevelBorder(width = 1.dp, lightColor = Color.White), CircleShape),
@@ -185,10 +193,10 @@ fun SafetyScreen(
 
                 // 1b. Loca Safety Score Card (Skeuomorphic Gauge Card)
                 item {
-                    NeuCard(
+                    ArcHoloCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        elevation = 6.dp
+                        accentColor = LocaColors.SafetyGreen,
+                        shape = RoundedCornerShape(22.dp)
                     ) {
                         Column(
                             modifier = Modifier
@@ -196,19 +204,23 @@ fun SafetyScreen(
                                 .padding(22.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            // Skeuomorphic Gauge Bezel
+                            // Obsidian Glowing Gauge Ring
                             Box(
                                 modifier = Modifier
-                                    .size(105.dp)
-                                    .shadow(6.dp, CircleShape, ambientColor = NeuColors.ShadowDarkSoft, spotColor = NeuColors.ShadowDark)
+                                    .size(112.dp)
                                     .clip(CircleShape)
                                     .background(
                                         Brush.radialGradient(
-                                            listOf(Color.White, Color(0xFFF1F5F9), Color(0xFFE2E8F0))
+                                            listOf(Color(0x2E10B981), Color(0xFF0E0E13))
                                         )
                                     )
                                     .border(
-                                        skeuoBevelBorder(width = 2.dp, lightColor = Color.White, darkColor = Color(0x6664748B)),
+                                        androidx.compose.foundation.BorderStroke(
+                                            width = 2.dp,
+                                            brush = Brush.sweepGradient(
+                                                listOf(LocaColors.SafetyGreenLight, LocaColors.VioletCore, LocaColors.SafetyGreen)
+                                            )
+                                        ),
                                         CircleShape
                                     ),
                                 contentAlignment = Alignment.Center
@@ -219,13 +231,14 @@ fun SafetyScreen(
                                         style = MaterialTheme.typography.displaySmall.copy(
                                             fontSize = 38.sp,
                                             fontWeight = FontWeight.Black,
-                                            color = LocaColors.SafetyGreen
+                                            color = LocaColors.SafetyGreenLight,
+                                            fontFeatureSettings = "tnum"
                                         )
                                     )
                                     Text(
                                         text = "SCORE",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            color = LocaColors.TextDarkSecondary,
+                                            color = LocaColors.TextSecondary,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 9.sp,
                                             letterSpacing = 1.sp
@@ -234,18 +247,18 @@ fun SafetyScreen(
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(10.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
 
                             Text(
                                 text = safety.status,
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    color = LocaColors.TextDark,
+                                    color = LocaColors.TextPrimary,
                                     fontWeight = FontWeight.Bold
                                 )
                             )
                             Text(
                                 text = "Loca Safety Analytics · Continuous Sensor Fusion",
-                                style = MaterialTheme.typography.bodySmall.copy(color = LocaColors.TextDarkSecondary),
+                                style = MaterialTheme.typography.bodySmall.copy(color = LocaColors.TextSecondary),
                                 modifier = Modifier.padding(top = 4.dp)
                             )
                         }
@@ -257,10 +270,10 @@ fun SafetyScreen(
                     item {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFFFEF2F2),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFCA5A5)),
-                            shadowElevation = 1.dp
+                            shape = RoundedCornerShape(18.dp),
+                            color = Color(0xFF230A0D),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.EmergencyRed.copy(alpha = 0.6f)),
+                            shadowElevation = 0.dp
                         ) {
                             Column(
                                 modifier = Modifier
@@ -274,16 +287,16 @@ fun SafetyScreen(
                                 ) {
                                     StatusBadge(
                                         text = activeEvent.eventType.label.uppercase(),
-                                        dotColor = LocaColors.EmergencyRed,
-                                        backgroundColor = Color(0xFFFEE2E2),
-                                        borderColor = LocaColors.EmergencyRed,
-                                        textColor = LocaColors.EmergencyRed
+                                        dotColor = LocaColors.EmergencyRedLight,
+                                        backgroundColor = Color(0x33EF4444),
+                                        borderColor = LocaColors.EmergencyRed.copy(alpha = 0.6f),
+                                        textColor = LocaColors.EmergencyRedLight
                                     )
                                     IconButton(
                                         onClick = { viewModel.dismissSafetyCheck() },
                                         modifier = Modifier.size(24.dp)
                                     ) {
-                                        Icon(Icons.Rounded.Close, contentDescription = "Dismiss", tint = LocaColors.TextDarkSecondary)
+                                        Icon(Icons.Rounded.Close, contentDescription = "Dismiss", tint = LocaColors.TextSecondary)
                                     }
                                 }
 
@@ -317,7 +330,7 @@ fun SafetyScreen(
                                     OutlinedButton(
                                         onClick = { viewModel.respondToImpactEvent(activeEvent.id, UserSafetyResponse.NO_DAMAGE) },
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = LocaColors.TextDark),
-                                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFD1D5DB)),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.Hairline),
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Text("No Damage")
@@ -350,18 +363,16 @@ fun SafetyScreen(
                     }
                 }
 
-                // 3. Impact & Sensor Protection Card (Clean White Modern Card)
+                // 3. Impact & Sensor Protection Card (BorderBeamContainer when active)
                 item {
                     val active = uiState.isImpactMonitoring
-                    Surface(
+                    BorderBeamContainer(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(20.dp),
-                        color = Color.White,
-                        shadowElevation = 2.dp,
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp,
-                            if (active) Color(0xFFBBF7D0) else Color(0xFFE2E8F0)
-                        )
+                        cornerRadius = 20.dp,
+                        beamColor = if (active) LocaColors.SafetyGreenLight else LocaColors.VioletBright,
+                        secondaryColor = if (active) LocaColors.SafetyGreen else LocaColors.VioletCore,
+                        backgroundColor = LocaColors.ObsidianSurface,
+                        active = active
                     ) {
                         Row(
                             modifier = Modifier
@@ -378,41 +389,37 @@ fun SafetyScreen(
                                     Text(
                                         text = "Impact Protection",
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = LocaColors.TextDark
+                                        color = LocaColors.TextPrimary
                                     )
                                     StatusBadge(
                                         text = if (active) "ON" else "OFF",
-                                        dotColor = if (active) LocaColors.SafetyGreen else Color(0xFF94A3B8)
+                                        dotColor = if (active) LocaColors.SafetyGreenLight else LocaColors.TextTertiary
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = if (active) "Automatically detects severe impacts & notifies your circle." else "Turn on to enable real-time impact detection.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF64748B)
+                                    color = LocaColors.TextSecondary
                                 )
                             }
                             Spacer(modifier = Modifier.width(12.dp))
-                            Switch(
+                            NeuSwitch(
                                 checked = active,
-                                onCheckedChange = { viewModel.toggleImpactMonitoring() },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
-                                    checkedTrackColor = LocaColors.Life360Purple
-                                )
+                                onCheckedChange = { viewModel.toggleImpactMonitoring() }
                             )
                         }
                     }
                 }
 
-                // 4. Detection Sensitivity Selector (Clean Light Card)
+                // 4. Detection Sensitivity Selector (Obsidian Card)
                 item {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(20.dp),
-                        color = Color.White,
-                        shadowElevation = 2.dp,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0))
+                        color = LocaColors.ObsidianSurface,
+                        shadowElevation = 0.dp,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
                     ) {
                         Column(modifier = Modifier.padding(18.dp)) {
                             Text(
@@ -421,7 +428,7 @@ fun SafetyScreen(
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.8.sp
                                 ),
-                                color = Color(0xFF64748B)
+                                color = LocaColors.TextSecondary
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Row(
@@ -434,10 +441,10 @@ fun SafetyScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(PillShape)
-                                            .background(if (isSelected) LocaColors.Life360Purple else Color(0xFFF1F5F9))
+                                            .background(if (isSelected) LocaColors.VioletCore else LocaColors.ObsidianElevated)
                                             .border(
                                                 1.dp,
-                                                if (isSelected) LocaColors.Life360Purple else Color(0xFFE2E8F0),
+                                                if (isSelected) LocaColors.VioletBright.copy(alpha = 0.6f) else LocaColors.HairlineSubtle,
                                                 PillShape
                                             )
                                             .clickable { viewModel.setSensitivity(sens) }
@@ -447,7 +454,7 @@ fun SafetyScreen(
                                         Text(
                                             text = sens.name,
                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = if (isSelected) Color.White else Color(0xFF475569)
+                                            color = if (isSelected) Color.White else LocaColors.TextSecondary
                                         )
                                     }
                                 }
@@ -456,21 +463,21 @@ fun SafetyScreen(
                     }
                 }
 
-                // 4b. Emergency Countdown Duration (Clean Light Card)
+                // 4b. Emergency Countdown Duration (Obsidian Card)
                 item {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(20.dp),
-                        color = Color.White,
-                        shadowElevation = 2.dp,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0))
+                        color = LocaColors.ObsidianSurface,
+                        shadowElevation = 0.dp,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
                     ) {
                         Column(modifier = Modifier.padding(18.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     Icons.Rounded.Timer,
                                     contentDescription = null,
-                                    tint = LocaColors.Life360Purple,
+                                    tint = LocaColors.VioletBright,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -480,14 +487,14 @@ fun SafetyScreen(
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 0.8.sp
                                     ),
-                                    color = Color(0xFF64748B)
+                                    color = LocaColors.TextSecondary
                                 )
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = "Seconds to respond before your circle receives an SOS alert.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF64748B)
+                                color = LocaColors.TextSecondary
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Row(
@@ -500,10 +507,10 @@ fun SafetyScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(PillShape)
-                                            .background(if (isSelected) Color(0xFFDC2626) else Color(0xFFF1F5F9))
+                                            .background(if (isSelected) LocaColors.EmergencyRed else LocaColors.ObsidianElevated)
                                             .border(
                                                 1.dp,
-                                                if (isSelected) Color(0xFFDC2626) else Color(0xFFE2E8F0),
+                                                if (isSelected) LocaColors.EmergencyRedLight.copy(alpha = 0.7f) else LocaColors.HairlineSubtle,
                                                 PillShape
                                             )
                                             .clickable { viewModel.setCountdownDuration(seconds) }
@@ -513,7 +520,7 @@ fun SafetyScreen(
                                         Text(
                                             text = "$seconds SEC",
                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = if (isSelected) Color.White else Color(0xFF475569)
+                                            color = if (isSelected) Color.White else LocaColors.TextSecondary
                                         )
                                     }
                                 }

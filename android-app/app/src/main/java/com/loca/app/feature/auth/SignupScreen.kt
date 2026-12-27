@@ -3,10 +3,11 @@ package com.loca.app.feature.auth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -36,28 +38,43 @@ fun SignupScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
+    val playSound = rememberInteractionSound()
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        contentAlignment = Alignment.Center
-    ) {
+    val obsidianFieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = LocaColors.VioletCore,
+        unfocusedBorderColor = LocaColors.Hairline,
+        focusedTextColor = LocaColors.TextPrimary,
+        unfocusedTextColor = LocaColors.TextPrimary,
+        focusedLabelColor = LocaColors.VioletBright,
+        unfocusedLabelColor = LocaColors.TextSecondary,
+        focusedContainerColor = LocaColors.ObsidianElevated,
+        unfocusedContainerColor = Color(0xFF0E0E12),
+        cursorColor = LocaColors.VioletBright
+    )
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        HorizonShaderBackground()
+
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            // App Brand Logo
             Box(
                 modifier = Modifier
-                    .size(60.dp)
-                    .clip(CircleShape)
-                    .background(LocaColors.Life360Purple),
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(
+                        Brush.linearGradient(
+                            colors = listOf(Color(0xFFA78BFA), Color(0xFF7C3AED), Color(0xFF4C1D95))
+                        )
+                    )
+                    .border(1.dp, Color(0x88DDD6FE), RoundedCornerShape(20.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -68,30 +85,30 @@ fun SignupScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             Text(
                 text = "Join Loca",
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.Black,
-                    color = LocaColors.TextDark
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    color = LocaColors.TextPrimary
                 )
             )
 
             Text(
                 text = "Create an account to start sharing location with family",
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFF6B7280),
-                modifier = Modifier.padding(top = 4.dp, bottom = 20.dp)
+                color = LocaColors.TextSecondary,
+                modifier = Modifier.padding(top = 4.dp, bottom = 22.dp)
             )
 
-            // Life360 White Card for Form
-            Surface(
+            BorderBeamContainer(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = Color.White,
-                shadowElevation = 2.dp,
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                cornerRadius = 24.dp,
+                beamColor = LocaColors.VioletBright,
+                secondaryColor = LocaColors.VioletCore,
+                backgroundColor = Color(0xE6111116),
+                active = true
             ) {
                 Column(
                     modifier = Modifier
@@ -105,22 +122,22 @@ fun SignupScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(bottom = 14.dp)
-                                .clip(PillShape)
-                                .background(Color(0xFFFEE2E2))
-                                .border(1.dp, Color(0xFFFCA5A5), PillShape)
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                                .clip(FieldShape)
+                                .background(LocaColors.EmergencyRedBg)
+                                .border(1.dp, LocaColors.EmergencyRed.copy(alpha = 0.4f), FieldShape)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Warning,
                                 contentDescription = null,
-                                tint = LocaColors.EmergencyRed,
+                                tint = LocaColors.EmergencyRedLight,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = error,
-                                color = Color(0xFF991B1B),
+                                color = Color(0xFFFECACA),
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.weight(1f)
                             )
@@ -133,24 +150,15 @@ fun SignupScreen(
                         onValueChange = { viewModel.onNameChange(it) },
                         label = { Text("Full Name") },
                         leadingIcon = {
-                            Icon(Icons.Rounded.Person, contentDescription = null, tint = Color(0xFF9CA3AF))
+                            Icon(Icons.Rounded.Person, contentDescription = null, tint = LocaColors.TextTertiary)
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                         keyboardActions = KeyboardActions(
                             onNext = { focusManager.moveFocus(FocusDirection.Down) }
                         ),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = LocaColors.Life360Purple,
-                            unfocusedBorderColor = Color(0xFFE5E7EB),
-                            focusedTextColor = LocaColors.TextDark,
-                            unfocusedTextColor = LocaColors.TextDark,
-                            focusedLabelColor = LocaColors.Life360Purple,
-                            unfocusedLabelColor = Color(0xFF6B7280),
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color(0xFFF9FAFB)
-                        ),
-                        shape = RoundedCornerShape(14.dp),
+                        colors = obsidianFieldColors,
+                        shape = FieldShape,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -162,7 +170,7 @@ fun SignupScreen(
                         onValueChange = { viewModel.onEmailChange(it) },
                         label = { Text("Email Address") },
                         leadingIcon = {
-                            Icon(Icons.Rounded.Email, contentDescription = null, tint = Color(0xFF9CA3AF))
+                            Icon(Icons.Rounded.Email, contentDescription = null, tint = LocaColors.TextTertiary)
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
@@ -172,17 +180,8 @@ fun SignupScreen(
                         keyboardActions = KeyboardActions(
                             onNext = { focusManager.moveFocus(FocusDirection.Down) }
                         ),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = LocaColors.Life360Purple,
-                            unfocusedBorderColor = Color(0xFFE5E7EB),
-                            focusedTextColor = LocaColors.TextDark,
-                            unfocusedTextColor = LocaColors.TextDark,
-                            focusedLabelColor = LocaColors.Life360Purple,
-                            unfocusedLabelColor = Color(0xFF6B7280),
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color(0xFFF9FAFB)
-                        ),
-                        shape = RoundedCornerShape(14.dp),
+                        colors = obsidianFieldColors,
+                        shape = FieldShape,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -194,14 +193,14 @@ fun SignupScreen(
                         onValueChange = { viewModel.onPasswordChange(it) },
                         label = { Text("Password (min 6 characters)") },
                         leadingIcon = {
-                            Icon(Icons.Rounded.Lock, contentDescription = null, tint = Color(0xFF9CA3AF))
+                            Icon(Icons.Rounded.Lock, contentDescription = null, tint = LocaColors.TextTertiary)
                         },
                         trailingIcon = {
                             IconButton(onClick = { viewModel.togglePasswordVisibility() }) {
                                 Icon(
                                     imageVector = if (uiState.isPasswordVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                     contentDescription = if (uiState.isPasswordVisible) "Hide password" else "Show password",
-                                    tint = Color(0xFF6B7280)
+                                    tint = LocaColors.TextSecondary
                                 )
                             }
                         },
@@ -214,17 +213,8 @@ fun SignupScreen(
                         keyboardActions = KeyboardActions(
                             onNext = { focusManager.moveFocus(FocusDirection.Down) }
                         ),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = LocaColors.Life360Purple,
-                            unfocusedBorderColor = Color(0xFFE5E7EB),
-                            focusedTextColor = LocaColors.TextDark,
-                            unfocusedTextColor = LocaColors.TextDark,
-                            focusedLabelColor = LocaColors.Life360Purple,
-                            unfocusedLabelColor = Color(0xFF6B7280),
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color(0xFFF9FAFB)
-                        ),
-                        shape = RoundedCornerShape(14.dp),
+                        colors = obsidianFieldColors,
+                        shape = FieldShape,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -236,7 +226,7 @@ fun SignupScreen(
                         onValueChange = { viewModel.onConfirmPasswordChange(it) },
                         label = { Text("Confirm Password") },
                         leadingIcon = {
-                            Icon(Icons.Rounded.LockReset, contentDescription = null, tint = Color(0xFF9CA3AF))
+                            Icon(Icons.Rounded.LockReset, contentDescription = null, tint = LocaColors.TextTertiary)
                         },
                         visualTransformation = if (uiState.isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         singleLine = true,
@@ -250,17 +240,8 @@ fun SignupScreen(
                                 viewModel.signup(onSignupSuccess)
                             }
                         ),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = LocaColors.Life360Purple,
-                            unfocusedBorderColor = Color(0xFFE5E7EB),
-                            focusedTextColor = LocaColors.TextDark,
-                            unfocusedTextColor = LocaColors.TextDark,
-                            focusedLabelColor = LocaColors.Life360Purple,
-                            unfocusedLabelColor = Color(0xFF6B7280),
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color(0xFFF9FAFB)
-                        ),
-                        shape = RoundedCornerShape(14.dp),
+                        colors = obsidianFieldColors,
+                        shape = FieldShape,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -268,20 +249,22 @@ fun SignupScreen(
 
                     // Sign Up Button
                     Button(
-                        onClick = { viewModel.signup(onSignupSuccess) },
+                        onClick = {
+                            playSound()
+                            viewModel.signup(onSignupSuccess)
+                        },
                         enabled = !uiState.isLoading,
                         shape = PillShape,
-                        colors = ButtonDefaults.buttonColors(containerColor = LocaColors.Life360Purple),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = LocaColors.VioletCore,
+                            disabledContainerColor = LocaColors.ObsidianElevated
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(50.dp)
+                            .height(52.dp)
                     ) {
                         if (uiState.isLoading) {
-                            CircularProgressIndicator(
-                                color = Color.White,
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp
-                            )
+                            ThinkingOrbIndicator(color = Color.White, size = 22.dp)
                         } else {
                             Text(
                                 text = "CREATE ACCOUNT",
@@ -296,7 +279,7 @@ fun SignupScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             // Switch back to Login
             Row(
@@ -305,14 +288,14 @@ fun SignupScreen(
             ) {
                 Text(
                     text = "Already have an account?",
-                    color = Color(0xFF6B7280),
+                    color = LocaColors.TextSecondary,
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 TextButton(onClick = onNavigateToLogin) {
                     Text(
                         text = "LOG IN",
-                        color = LocaColors.Life360Purple,
+                        color = LocaColors.VioletBright,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                     )
                 }

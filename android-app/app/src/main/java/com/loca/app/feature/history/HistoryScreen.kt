@@ -78,7 +78,7 @@ fun HistoryScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(LocaColors.ObsidianBg)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -133,7 +133,7 @@ fun HistoryScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(PillShape)
-                    .background(Color(0xFFE5E7EB))
+                    .background(LocaColors.HairlineSubtle)
                     .padding(4.dp)
             ) {
                 Box(
@@ -252,7 +252,7 @@ fun HistoryScreen(
                         .fillMaxWidth()
                         .height(180.dp)
                         .clip(RoundedCornerShape(20.dp))
-                        .border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(20.dp))
+                        .border(1.dp, LocaColors.HairlineSubtle, RoundedCornerShape(20.dp))
                 ) {
                     GoogleMap(
                         modifier = Modifier.fillMaxSize(),
@@ -288,9 +288,9 @@ fun HistoryScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    color = Color.White,
+                    color = LocaColors.ObsidianSurface,
                     shadowElevation = 2.dp,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                    border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Row(
@@ -333,7 +333,7 @@ fun HistoryScreen(
                             Row(
                                 modifier = Modifier
                                     .clip(PillShape)
-                                    .background(Color(0xFFF3F4F6))
+                                    .background(LocaColors.ObsidianElevated)
                                     .padding(2.dp)
                             ) {
                                 listOf(1, 2, 5).forEach { speed ->
@@ -415,11 +415,11 @@ fun HistoryScreen(
                                     .fillMaxWidth()
                                     .clickable { viewModel.selectTrip(t) },
                                 shape = RoundedCornerShape(16.dp),
-                                color = Color.White,
+                                color = LocaColors.ObsidianSurface,
                                 shadowElevation = 2.dp,
                                 border = androidx.compose.foundation.BorderStroke(
                                     width = if (isSelected) 1.5.dp else 1.dp,
-                                    color = if (isSelected) LocaColors.Life360Purple else Color(0xFFE5E7EB)
+                                    color = if (isSelected) LocaColors.Life360Purple else LocaColors.HairlineSubtle
                                 )
                             ) {
                                 Row(
@@ -449,8 +449,8 @@ fun HistoryScreen(
                                     Box(
                                         modifier = Modifier
                                             .clip(PillShape)
-                                            .background(Color(0xFFECFDF5))
-                                            .border(1.dp, Color(0xFFA7F3D0), PillShape)
+                                            .background(LocaColors.SafetyGreenBg)
+                                            .border(1.dp, LocaColors.SafetyGreen.copy(alpha = 0.4f), PillShape)
                                             .padding(horizontal = 10.dp, vertical = 4.dp)
                                     ) {
                                         Text(
@@ -473,19 +473,19 @@ fun HistoryScreen(
 @Composable
 fun TimelineEventCard(event: TimelineEvent) {
     val (icon: ImageVector, iconTint: Color, bgTint: Color) = when (event.eventType) {
-        "SHARING_STARTED", "SHARING_RESUMED" -> Triple(Icons.Rounded.PlayArrow, LocaColors.SafetyGreen, Color(0xFFECFDF5))
-        "SHARING_PAUSED" -> Triple(Icons.Rounded.Pause, LocaColors.WarningAmber, Color(0xFFFFFBEB))
-        "SHARING_STOPPED" -> Triple(Icons.Rounded.Stop, LocaColors.EmergencyRed, Color(0xFFFEF2F2))
-        "PLACE_VISIT_ARRIVAL", "ARRIVAL" -> Triple(Icons.Rounded.Place, LocaColors.Life360Purple, LocaColors.Life360PurpleLight)
-        "PLACE_VISIT_DEPARTURE", "DEPARTURE" -> Triple(Icons.AutoMirrored.Rounded.DirectionsWalk, Color(0xFFA855F7), Color(0xFFFAF5FF))
-        "TRIP_STARTED", "TRIP_COMPLETED" -> Triple(Icons.Rounded.DirectionsCar, LocaColors.Life360Purple, LocaColors.Life360PurpleLight)
-        "CONNECTION_LOST" -> Triple(Icons.Rounded.WifiOff, LocaColors.WarningAmber, Color(0xFFFFFBEB))
-        "CONNECTION_RESTORED" -> Triple(Icons.Rounded.Wifi, LocaColors.SafetyGreen, Color(0xFFECFDF5))
-        "GPS_LOST" -> Triple(Icons.Rounded.GpsOff, LocaColors.EmergencyRed, Color(0xFFFEF2F2))
-        "GPS_RESTORED" -> Triple(Icons.Rounded.GpsFixed, LocaColors.SafetyGreen, Color(0xFFECFDF5))
-        "SOS_TRIGGERED" -> Triple(Icons.Rounded.Warning, LocaColors.EmergencyRed, Color(0xFFFEE2E2))
-        "SOS_RESOLVED" -> Triple(Icons.Rounded.Shield, LocaColors.SafetyGreen, Color(0xFFECFDF5))
-        else -> Triple(Icons.Rounded.Info, LocaColors.TextDarkSecondary, Color(0xFFF3F4F6))
+        "SHARING_STARTED", "SHARING_RESUMED" -> Triple(Icons.Rounded.PlayArrow, LocaColors.SafetyGreenLight, LocaColors.SafetyGreenBg)
+        "SHARING_PAUSED" -> Triple(Icons.Rounded.Pause, LocaColors.WarningAmberLight, LocaColors.WarningAmberBg)
+        "SHARING_STOPPED" -> Triple(Icons.Rounded.Stop, LocaColors.EmergencyRedLight, LocaColors.EmergencyRedBg)
+        "PLACE_VISIT_ARRIVAL", "ARRIVAL" -> Triple(Icons.Rounded.Place, LocaColors.VioletBright, LocaColors.VioletSoftBg)
+        "PLACE_VISIT_DEPARTURE", "DEPARTURE" -> Triple(Icons.AutoMirrored.Rounded.DirectionsWalk, Color(0xFFC084FC), Color(0x1FA855F7))
+        "TRIP_STARTED", "TRIP_COMPLETED" -> Triple(Icons.Rounded.DirectionsCar, LocaColors.VioletBright, LocaColors.VioletSoftBg)
+        "CONNECTION_LOST" -> Triple(Icons.Rounded.WifiOff, LocaColors.WarningAmberLight, LocaColors.WarningAmberBg)
+        "CONNECTION_RESTORED" -> Triple(Icons.Rounded.Wifi, LocaColors.SafetyGreenLight, LocaColors.SafetyGreenBg)
+        "GPS_LOST" -> Triple(Icons.Rounded.GpsOff, LocaColors.EmergencyRedLight, LocaColors.EmergencyRedBg)
+        "GPS_RESTORED" -> Triple(Icons.Rounded.GpsFixed, LocaColors.SafetyGreenLight, LocaColors.SafetyGreenBg)
+        "SOS_TRIGGERED" -> Triple(Icons.Rounded.Warning, LocaColors.EmergencyRedLight, LocaColors.EmergencyRedBg)
+        "SOS_RESOLVED" -> Triple(Icons.Rounded.Shield, LocaColors.SafetyGreenLight, LocaColors.SafetyGreenBg)
+        else -> Triple(Icons.Rounded.Info, LocaColors.TextSecondary, LocaColors.ObsidianElevated)
     }
 
     val timeFormatted = remember(event.timestamp) {
@@ -518,9 +518,9 @@ fun TimelineEventCard(event: TimelineEvent) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
+        color = LocaColors.ObsidianSurface,
         shadowElevation = 2.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
     ) {
         Row(
             modifier = Modifier
@@ -596,7 +596,7 @@ fun TimelineEventCard(event: TimelineEvent) {
                         Box(
                             modifier = Modifier
                                 .clip(PillShape)
-                                .background(Color(0xFFF3F4F6))
+                                .background(LocaColors.ObsidianElevated)
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(

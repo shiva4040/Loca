@@ -1,10 +1,9 @@
 package com.loca.app.feature.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -13,9 +12,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.loca.app.core.design.*
@@ -26,7 +25,7 @@ fun Life360FloatingIconButton(
     contentDescription: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    iconTint: Color = Color(0xFF18181B),
+    iconTint: Color = LocaColors.TextPrimary,
     size: androidx.compose.ui.unit.Dp = 44.dp,
     iconSize: androidx.compose.ui.unit.Dp = 20.dp
 ) {
@@ -58,7 +57,7 @@ fun MapControls(
         Life360FloatingIconButton(
             icon = Icons.Rounded.MyLocation,
             contentDescription = "My Location",
-            iconTint = LocaColors.Life360Purple,
+            iconTint = LocaColors.VioletBright,
             onClick = onMyLocationClick
         )
 
@@ -101,6 +100,7 @@ fun MapModeSelector(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val playSound = rememberInteractionSound()
     val modes = listOf(
         MapModeOption(LocaMapMode.NORMAL, "Default", Icons.Rounded.Map),
         MapModeOption(LocaMapMode.SATELLITE, "Satellite", Icons.Rounded.Satellite),
@@ -112,15 +112,14 @@ fun MapModeSelector(
     Surface(
         modifier = modifier.width(220.dp),
         shape = RoundedCornerShape(20.dp),
-        color = Color.White,
-        shadowElevation = 8.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+        color = Color(0xF5111115),
+        shadowElevation = 14.dp,
+        border = BorderStroke(1.dp, LocaColors.Hairline)
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            // Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -131,33 +130,33 @@ fun MapModeSelector(
                 Text(
                     text = "Map Style",
                     style = MaterialTheme.typography.titleSmall.copy(
-                        color = LocaColors.TextDark,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                        color = LocaColors.TextPrimary,
+                        fontWeight = FontWeight.SemiBold
                     )
                 )
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = "Close",
-                    tint = Color(0xFF71717A),
+                    tint = LocaColors.TextSecondary,
                     modifier = Modifier
                         .size(16.dp)
                         .clickable { onDismiss() }
                 )
             }
 
-            // Mode items
             modes.forEach { item ->
                 val isSelected = currentMode == item.mode
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (isSelected) Color(0xFFF5F3FF) else Color.Transparent)
+                        .background(if (isSelected) LocaColors.VioletSoftBg else Color.Transparent)
                         .clickable {
+                            playSound()
                             onSelectMode(item.mode)
                             onDismiss()
                         }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                        .padding(horizontal = 10.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -168,14 +167,14 @@ fun MapModeSelector(
                         Icon(
                             imageVector = item.icon,
                             contentDescription = item.title,
-                            tint = if (isSelected) LocaColors.Life360Purple else Color(0xFF6B7280),
+                            tint = if (isSelected) LocaColors.VioletBright else LocaColors.TextSecondary,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
                             text = item.title,
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                color = if (isSelected) LocaColors.Life360Purple else LocaColors.TextDark,
-                                fontWeight = if (isSelected) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium,
+                                color = if (isSelected) LocaColors.TextPrimary else LocaColors.TextSecondary,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                 fontSize = 13.sp
                             )
                         )
@@ -185,7 +184,7 @@ fun MapModeSelector(
                         Icon(
                             imageVector = Icons.Rounded.Check,
                             contentDescription = "Selected",
-                            tint = LocaColors.Life360Purple,
+                            tint = LocaColors.VioletBright,
                             modifier = Modifier.size(16.dp)
                         )
                     }

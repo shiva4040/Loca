@@ -44,7 +44,7 @@ fun DrivingScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(LocaColors.ObsidianBg)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -424,29 +424,30 @@ private fun WeeklyReportCard(
                         modifier = Modifier
                             .size(30.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFEDE9FE)),
+                            .background(LocaColors.VioletSoftBg)
+                            .border(1.dp, LocaColors.VioletBorder.copy(alpha = 0.45f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.Assessment, contentDescription = null, tint = LocaColors.Life360Purple, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Assessment, contentDescription = null, tint = LocaColors.VioletBright, modifier = Modifier.size(16.dp))
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = "WEEKLY SUMMARY",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp),
-                        color = LocaColors.TextDark
+                        color = LocaColors.TextPrimary
                     )
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onPrevWeek, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Rounded.ChevronLeft, contentDescription = "Earlier Week", tint = LocaColors.TextDarkSecondary)
+                        Icon(Icons.Rounded.ChevronLeft, contentDescription = "Earlier Week", tint = LocaColors.TextSecondary)
                     }
                     Text(
                         text = if (weekOffset == 0) "This Week" else "$weekOffset wks ago",
-                        style = MaterialTheme.typography.labelSmall.copy(color = LocaColors.Life360Purple, fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.labelSmall.copy(color = LocaColors.VioletBright, fontWeight = FontWeight.Bold)
                     )
                     IconButton(onClick = onNextWeek, enabled = weekOffset > 0, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Rounded.ChevronRight, contentDescription = "Later Week", tint = if (weekOffset > 0) LocaColors.TextDarkSecondary else Color(0xFFD1D5DB))
+                        Icon(Icons.Rounded.ChevronRight, contentDescription = "Later Week", tint = if (weekOffset > 0) LocaColors.TextSecondary else Color(0xFF3F3F46))
                     }
                 }
             }
@@ -463,57 +464,71 @@ private fun WeeklyReportCard(
                     Text(
                         text = "Insufficient Driving Data",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = LocaColors.TextDark
+                        color = LocaColors.TextPrimary
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Complete trips with GPS active to calculate weekly distance, averages, and safety scores.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = LocaColors.TextDarkSecondary,
+                        color = LocaColors.TextSecondary,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
                 }
             } else {
-                // Key Metrics 4-Column Row
+                // Key Metrics 4-Column Row (Arc UI tabular numerals)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column {
-                        Text(text = "DISTANCE", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextDarkSecondary)
+                        Text(text = "DISTANCE", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextSecondary)
                         Text(
                             text = "${report.totalDistanceKm} km",
-                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold),
-                            color = LocaColors.TextDark
+                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                            color = LocaColors.TextPrimary
                         )
                     }
                     Column {
-                        Text(text = "DURATION", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextDarkSecondary)
+                        Text(text = "DURATION", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextSecondary)
                         Text(
                             text = "${report.totalDurationMinutes} min",
-                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold),
-                            color = LocaColors.TextDark
+                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                            color = LocaColors.TextPrimary
                         )
                     }
                     Column {
-                        Text(text = "TRIPS", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextDarkSecondary)
+                        Text(text = "TRIPS", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextSecondary)
                         Text(
                             text = "${report.tripCount}",
-                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold),
-                            color = LocaColors.TextDark
+                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                            color = LocaColors.TextPrimary
                         )
                     }
                     Column {
-                        Text(text = "SCORE", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextDarkSecondary)
+                        Text(text = "SCORE", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextSecondary)
                         Text(
                             text = "${report.safetyScore ?: "--"}",
-                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold),
-                            color = LocaColors.SafetyGreen
+                            style = MaterialTheme.typography.displayLarge.copy(fontSize = 19.sp, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                            color = LocaColors.SafetyGreenLight
                         )
                     }
                 }
 
-                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = Color(0xFFF3F4F6))
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Evil Charts — real weekly event breakdown
+                EvilBarChart(
+                    bars = listOf(
+                        "Trips" to report.tripCount.toFloat(),
+                        "Speed" to report.speedingCount.toFloat(),
+                        "Accel" to report.harshAccelerationCount.toFloat(),
+                        "Brake" to report.harshBrakingCount.toFloat()
+                    ),
+                    barColor = LocaColors.VioletCore,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = LocaColors.HairlineSubtle)
 
                 // Comparison delta pill
                 Row(
@@ -525,13 +540,13 @@ private fun WeeklyReportCard(
                     val deltaText = if (distDelta >= 0) "+${distDelta} km vs last week" else "${distDelta} km vs last week"
                     Text(
                         text = deltaText,
-                        style = MaterialTheme.typography.labelSmall.copy(color = LocaColors.Life360Purple, fontWeight = FontWeight.SemiBold)
+                        style = MaterialTheme.typography.labelSmall.copy(color = LocaColors.VioletBright, fontWeight = FontWeight.SemiBold)
                     )
 
                     Text(
                         text = "⚡${report.speedingCount}  🚀${report.harshAccelerationCount}  🛑${report.harshBrakingCount}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = LocaColors.TextDarkSecondary
+                        color = LocaColors.TextSecondary
                     )
                 }
             }

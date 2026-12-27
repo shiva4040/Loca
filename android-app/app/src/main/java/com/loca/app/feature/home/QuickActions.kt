@@ -106,19 +106,21 @@ fun SosConfirmationDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = LocaColors.ObsidianSurface,
+        titleContentColor = LocaColors.TextPrimary,
+        textContentColor = LocaColors.TextSecondary,
         title = {
             Text(
                 text = "SEND EMERGENCY SOS?",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = LocaColors.EmergencyRed
+                color = LocaColors.EmergencyRedLight
             )
         },
         text = {
             Text(
                 text = "Your current Circle members and emergency contacts will be immediately alerted with your real-time location.",
                 style = MaterialTheme.typography.bodyLarge,
-                color = LocaColors.TextDarkSecondary
+                color = LocaColors.TextSecondary
             )
         },
         confirmButton = {
@@ -132,7 +134,7 @@ fun SosConfirmationDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = LocaColors.TextDarkSecondary)
+                Text("Cancel", color = LocaColors.TextSecondary)
             }
         }
     )

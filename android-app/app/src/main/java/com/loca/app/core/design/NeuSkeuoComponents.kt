@@ -1,5 +1,6 @@
 package com.loca.app.core.design
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -11,7 +12,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,12 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -39,149 +35,115 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Neu-Skeuomorphic Color Palette
- * Designed for soft tactile extruded surfaces, light specular reflections,
- * and realistic physical material depth.
+ * Re-engineered dark obsidian tactile primitives (Linear / Arc / Apple style).
+ * Replaces legacy light-mode ceramic/skeuomorphic surfaces while keeping the
+ * public composable names & signatures intact so existing logic compiles unchanged.
  */
 object NeuColors {
-    // Crisp Modern Canvas
-    val CanvasBackground = Color(0xFFF6F8FC)
-    val CanvasBackgroundSubtle = Color(0xFFF8FAFC)
+    val CanvasBackground = LocaColors.ObsidianBg
+    val CanvasBackgroundSubtle = LocaColors.ObsidianVoid
 
-    // Clean Elevated Surfaces
-    val SurfaceConvexTop = Color(0xFFFFFFFF)
-    val SurfaceConvexBottom = Color(0xFFFFFFFF)
+    val SurfaceConvexTop = Color(0xFF15151A)
+    val SurfaceConvexBottom = Color(0xFF111115)
 
-    // Subtle Inset Well
-    val SurfaceDebossedTop = Color(0xFFF1F5F9)
-    val SurfaceDebossedBottom = Color(0xFFF8FAFC)
+    val SurfaceDebossedTop = Color(0xFF0B0B0E)
+    val SurfaceDebossedBottom = Color(0xFF101014)
 
-    // Refined Ambient Shadows & Hairline Borders
-    val ShadowDark = Color(0x160F172A)
-    val ShadowDarkSoft = Color(0x0D0F172A)
-    val ShadowLight = Color(0xFFFFFFFF)
+    val ShadowDark = Color(0xAA000000)
+    val ShadowDarkSoft = Color(0x66000000)
+    val ShadowLight = Color(0x18FFFFFF)
 
-    val BevelLight = Color(0xFFE2E8F0)
-    val BevelMid = Color(0xFFE2E8F0)
-    val BevelDark = Color(0xFFE2E8F0)
+    val BevelLight = Color(0x22FFFFFF)
+    val BevelMid = Color(0x18FFFFFF)
+    val BevelDark = Color(0x12FFFFFF)
 
-    // Clean Solid-Tone Modern Accents
-    val PurpleTop = Color(0xFF6B38FB)
-    val PurpleMid = Color(0xFF6332F2)
-    val PurpleBottom = Color(0xFF5B2BE6)
-    val PurpleShadow = Color(0x286B38FB)
+    val PurpleTop = Color(0xFF9366F9)
+    val PurpleMid = Color(0xFF8B5CF6)
+    val PurpleBottom = Color(0xFF6D28D9)
+    val PurpleShadow = Color(0x558B5CF6)
 
-    val RedTop = Color(0xFFEF4444)
+    val RedTop = Color(0xFFF87171)
     val RedMid = Color(0xFFEF4444)
-    val RedBottom = Color(0xFFDC2626)
-    val RedShadow = Color(0x33EF4444)
+    val RedBottom = Color(0xFFB91C1C)
+    val RedShadow = Color(0x66EF4444)
 
-    val GreenTop = Color(0xFF10B981)
+    val GreenTop = Color(0xFF34D399)
     val GreenMid = Color(0xFF10B981)
     val GreenBottom = Color(0xFF059669)
 
-    val AmberTop = Color(0xFFF59E0B)
+    val AmberTop = Color(0xFFFBBF24)
     val AmberBottom = Color(0xFFD97706)
 }
 
 fun skeuoBevelBorder(
     width: Dp = 1.dp,
-    lightColor: Color = Color(0xFFE2E8F0),
-    darkColor: Color = Color(0xFFE2E8F0)
+    lightColor: Color = LocaColors.Hairline,
+    darkColor: Color = LocaColors.HairlineSubtle
 ): BorderStroke {
-    return BorderStroke(width = width, color = lightColor)
+    return BorderStroke(
+        width = width,
+        brush = Brush.verticalGradient(listOf(lightColor, darkColor))
+    )
 }
 
-/**
- * Convex Surface Gradient:
- * Mimics a softly domed, extruded ceramic or high-gloss polymer surface.
- */
 fun neuConvexBrush(
     topColor: Color = NeuColors.SurfaceConvexTop,
     bottomColor: Color = NeuColors.SurfaceConvexBottom
 ): Brush {
-    return Brush.verticalGradient(
-        colors = listOf(topColor, bottomColor)
-    )
+    return Brush.verticalGradient(colors = listOf(topColor, bottomColor))
 }
 
-/**
- * Debossed Inset Well Gradient:
- * Mimics a carved or pressed physical well (search bars, inset tracks).
- */
 fun neuDebossedBrush(
     topColor: Color = NeuColors.SurfaceDebossedTop,
     bottomColor: Color = NeuColors.SurfaceDebossedBottom
 ): Brush {
-    return Brush.verticalGradient(
-        colors = listOf(topColor, bottomColor)
-    )
+    return Brush.verticalGradient(colors = listOf(topColor, bottomColor))
 }
 
-/**
- * Tactile Neu-Skeuomorphic Card:
- * Features dual shadow depth, chamfered light-catching rim, and satin convex dome.
- */
 @Composable
 fun NeuCard(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(20.dp),
-    elevation: Dp = 2.dp,
+    elevation: Dp = 4.dp,
     borderWidth: Dp = 1.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
-    val haptic = LocalHapticFeedback.current
+    val playSound = rememberInteractionSound()
     val scale by animateFloatAsState(
         targetValue = if (isPressed && onClick != null) 0.98f else 1.0f,
-        animationSpec = tween(durationMillis = 100),
-        label = "neuCardScale"
+        animationSpec = tween(durationMillis = LocaTransitions.FastMs),
+        label = "obsidianCardScale"
     )
 
-    val currentElevation = if (isPressed && onClick != null) (elevation / 2) else elevation
+    val baseMod = modifier
+        .scale(scale)
+        .shadow(
+            elevation = if (isPressed && onClick != null) 1.dp else elevation,
+            shape = shape,
+            ambientColor = NeuColors.ShadowDarkSoft,
+            spotColor = NeuColors.ShadowDark
+        )
+        .clip(shape)
+        .background(neuConvexBrush())
+        .border(skeuoBevelBorder(width = borderWidth), shape)
 
-    val cardModifier = if (onClick != null) {
-        modifier
-            .scale(scale)
-            .shadow(
-                elevation = currentElevation,
-                shape = shape,
-                ambientColor = NeuColors.ShadowDarkSoft,
-                spotColor = NeuColors.ShadowDark
-            )
-            .clip(shape)
-            .background(neuConvexBrush())
-            .border(skeuoBevelBorder(width = borderWidth), shape)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = rememberRipple(color = Color(0x1A6B38FB)),
-                onClick = onClick
-            )
-    } else {
-        modifier
-            .shadow(
-                elevation = elevation,
-                shape = shape,
-                ambientColor = NeuColors.ShadowDarkSoft,
-                spotColor = NeuColors.ShadowDark
-            )
-            .clip(shape)
-            .background(neuConvexBrush())
-            .border(skeuoBevelBorder(width = borderWidth), shape)
-    }
+    val finalMod = if (onClick != null) {
+        baseMod.clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            onClick = {
+                playSound()
+                onClick()
+            }
+        )
+    } else baseMod
 
-    Box(
-        modifier = cardModifier,
-        content = content
-    )
+    Box(modifier = finalMod, content = content)
 }
 
-/**
- * Inset / Debossed Well:
- * Sunken container for search fields, category pills background, and sensor chips.
- */
 @Composable
 fun NeuWell(
     modifier: Modifier = Modifier,
@@ -193,30 +155,11 @@ fun NeuWell(
         modifier = modifier
             .clip(shape)
             .background(neuDebossedBrush())
-            .border(
-                BorderStroke(
-                    width = borderWidth,
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            Color(0x3564748B),
-                            Color(0x1564748B),
-                            Color(0xAAFFFFFF)
-                        ),
-                        start = Offset(0f, 0f),
-                        end = Offset.Infinite
-                    )
-                ),
-                shape = shape
-            ),
+            .border(BorderStroke(borderWidth, LocaColors.HairlineSubtle), shape),
         content = content
     )
 }
 
-/**
- * Tactile Floating Icon Button:
- * Extruded ceramic circular disc with chamfered rim, soft shadow,
- * and tactile push reaction.
- */
 @Composable
 fun NeuIconButton(
     icon: ImageVector,
@@ -225,52 +168,48 @@ fun NeuIconButton(
     modifier: Modifier = Modifier,
     size: Dp = 44.dp,
     iconSize: Dp = 20.dp,
-    iconTint: Color = LocaColors.TextDark,
+    iconTint: Color = LocaColors.TextPrimary,
     isActive: Boolean = false,
-    elevation: Dp = 2.dp
+    elevation: Dp = 4.dp
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val haptic = LocalHapticFeedback.current
+    val playSound = rememberInteractionSound()
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 0.92f else 1.0f,
-        animationSpec = tween(durationMillis = 80),
-        label = "neuIconBtnScale"
+        animationSpec = tween(durationMillis = 120),
+        label = "obsidianIconBtnScale"
     )
 
     val bgBrush = if (isActive) {
-        Brush.verticalGradient(listOf(Color(0xFFEDE9FE), Color(0xFFDDD6FE)))
+        Brush.verticalGradient(listOf(Color(0xFF2E1065), Color(0xFF1E1B4B)))
     } else {
-        neuConvexBrush()
+        Brush.verticalGradient(listOf(Color(0xEE18181D), Color(0xEE101014)))
     }
 
-    val currentTint = if (isActive) LocaColors.Life360Purple else iconTint
+    val currentTint = if (isActive) LocaColors.VioletBright else iconTint
+    val borderColor = if (isActive) LocaColors.VioletBorder else LocaColors.Hairline
 
     Box(
         modifier = modifier
             .size(size)
             .scale(scale)
             .shadow(
-                elevation = if (isPressed) 2.dp else elevation,
+                elevation = if (isPressed) 1.dp else elevation,
                 shape = CircleShape,
-                ambientColor = NeuColors.ShadowDarkSoft,
-                spotColor = NeuColors.ShadowDark
+                ambientColor = if (isActive) NeuColors.PurpleShadow else NeuColors.ShadowDarkSoft,
+                spotColor = if (isActive) NeuColors.PurpleShadow else NeuColors.ShadowDark
             )
             .clip(CircleShape)
             .background(bgBrush)
-            .border(
-                skeuoBevelBorder(
-                    width = 1.2.dp,
-                    lightColor = if (isActive) Color(0xCC6B38FB) else NeuColors.BevelLight,
-                    darkColor = if (isActive) Color(0x336B38FB) else NeuColors.BevelDark
-                ),
-                CircleShape
-            )
+            .border(BorderStroke(1.dp, borderColor), CircleShape)
             .clickable(
                 interactionSource = interactionSource,
-                indication = rememberRipple(bounded = false, color = LocaColors.Life360Purple),
+                indication = null,
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    playSound()
                     onClick()
                 }
             ),
@@ -285,11 +224,6 @@ fun NeuIconButton(
     }
 }
 
-/**
- * Tactile Skeuomorphic Button (Primary Purple / Emergency Red / Ceramic White):
- * Features physical 3D dome, specular top highlight reflection curve,
- * chamfered bevel, and colored depth drop shadow.
- */
 @Composable
 fun NeuButton(
     text: String,
@@ -301,43 +235,42 @@ fun NeuButton(
     isEmergency: Boolean = false,
     enabled: Boolean = true,
     shape: Shape = PillShape,
-    elevation: Dp = 2.dp
+    elevation: Dp = 4.dp
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val haptic = LocalHapticFeedback.current
+    val playSound = rememberInteractionSound()
     val scale by animateFloatAsState(
-        targetValue = if (isPressed && enabled) 0.95f else 1.0f,
-        animationSpec = tween(durationMillis = 80),
-        label = "neuBtnScale"
+        targetValue = if (isPressed && enabled) 0.96f else 1.0f,
+        animationSpec = tween(durationMillis = 120),
+        label = "obsidianBtnScale"
     )
-
-    val currentElevation = if (isPressed && enabled) 2.dp else elevation
 
     val (bgBrush, shadowColor, borderColor, textColor) = when {
         !enabled -> Quad(
-            Brush.verticalGradient(listOf(Color(0xFFE2E8F0), Color(0xFFCBD5E1))),
-            Color(0x15000000),
-            Color(0xFFCBD5E1),
-            Color(0xFF94A3B8)
+            Brush.verticalGradient(listOf(Color(0xFF1A1A20), Color(0xFF141418))),
+            Color.Transparent,
+            Color(0x14FFFFFF),
+            LocaColors.TextTertiary
         )
         isEmergency -> Quad(
             Brush.verticalGradient(listOf(NeuColors.RedTop, NeuColors.RedMid, NeuColors.RedBottom)),
             NeuColors.RedShadow,
-            Color(0x99FECACA),
+            Color(0x66FCA5A5),
             Color.White
         )
         isPrimary -> Quad(
             Brush.verticalGradient(listOf(NeuColors.PurpleTop, NeuColors.PurpleMid, NeuColors.PurpleBottom)),
             NeuColors.PurpleShadow,
-            Color(0x99DDD6FE),
+            Color(0x80C4B5FD),
             Color.White
         )
         else -> Quad(
-            neuConvexBrush(),
-            NeuColors.ShadowDark,
-            NeuColors.BevelLight,
-            LocaColors.TextDark
+            Brush.verticalGradient(listOf(Color(0xFF1C1C22), Color(0xFF15151A))),
+            NeuColors.ShadowDarkSoft,
+            LocaColors.Hairline,
+            LocaColors.TextPrimary
         )
     }
 
@@ -345,29 +278,23 @@ fun NeuButton(
         modifier = modifier
             .scale(scale)
             .shadow(
-                elevation = currentElevation,
+                elevation = if (isPressed && enabled) 1.dp else elevation,
                 shape = shape,
                 ambientColor = shadowColor,
                 spotColor = shadowColor
             )
             .clip(shape)
             .background(bgBrush)
-            .border(
-                BorderStroke(
-                    width = 1.2.dp,
-                    brush = Brush.linearGradient(
-                        colors = listOf(borderColor, borderColor.copy(alpha = 0.4f), Color(0x33000000)),
-                        start = Offset(0f, 0f),
-                        end = Offset.Infinite
-                    )
-                ),
-                shape = shape
-            )
+            .border(BorderStroke(1.dp, borderColor), shape)
             .clickable(
                 enabled = enabled,
                 interactionSource = interactionSource,
-                indication = rememberRipple(color = Color.White),
-                onClick = onClick
+                indication = null,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    playSound()
+                    onClick()
+                }
             )
             .padding(horizontal = 18.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
@@ -390,7 +317,7 @@ fun NeuButton(
                 text = text,
                 style = MaterialTheme.typography.titleMedium.copy(
                     color = textColor,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp
                 )
             )
@@ -408,46 +335,48 @@ fun NeuButton(
     }
 }
 
-/**
- * Tactile Neumorphic Pill (for Circle Selector, filters, and Quick Actions)
- */
 @Composable
 fun NeuPill(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
-    iconColor: Color = LocaColors.Life360Purple,
+    iconColor: Color = LocaColors.VioletBright,
     trailingIcon: ImageVector? = null,
-    trailingColor: Color = Color(0xFF71717A),
+    trailingColor: Color = LocaColors.TextSecondary,
     dotColor: Color? = null,
-    elevation: Dp = 4.dp
+    elevation: Dp = 6.dp
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val haptic = LocalHapticFeedback.current
+    val playSound = rememberInteractionSound()
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.94f else 1.0f,
-        animationSpec = tween(durationMillis = 80),
-        label = "neuPillScale"
+        targetValue = if (isPressed) 0.95f else 1.0f,
+        animationSpec = tween(durationMillis = 120),
+        label = "obsidianPillScale"
     )
 
     Box(
         modifier = modifier
             .scale(scale)
             .shadow(
-                elevation = if (isPressed) 1.dp else elevation,
+                elevation = if (isPressed) 2.dp else elevation,
                 shape = PillShape,
                 ambientColor = NeuColors.ShadowDarkSoft,
                 spotColor = NeuColors.ShadowDark
             )
             .clip(PillShape)
-            .background(neuConvexBrush())
-            .border(skeuoBevelBorder(width = 1.dp), PillShape)
+            .background(Color(0xEB111115))
+            .border(BorderStroke(1.dp, LocaColors.Hairline), PillShape)
             .clickable(
                 interactionSource = interactionSource,
-                indication = rememberRipple(color = LocaColors.Life360Purple),
-                onClick = onClick
+                indication = null,
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    playSound()
+                    onClick()
+                }
             )
             .padding(horizontal = 14.dp, vertical = 9.dp)
     ) {
@@ -459,7 +388,6 @@ fun NeuPill(
                 Box(
                     modifier = Modifier
                         .size(8.dp)
-                        .shadow(2.dp, CircleShape, ambientColor = dotColor, spotColor = dotColor)
                         .clip(CircleShape)
                         .background(dotColor)
                 )
@@ -470,15 +398,15 @@ fun NeuPill(
                     imageVector = icon,
                     contentDescription = text,
                     tint = iconColor,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(17.dp)
                 )
             }
 
             Text(
                 text = text,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    color = LocaColors.TextDark,
-                    fontWeight = FontWeight.Bold,
+                    color = LocaColors.TextPrimary,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp
                 )
             )
@@ -495,23 +423,19 @@ fun NeuPill(
     }
 }
 
-/**
- * Skeuomorphic Emergency SOS Button:
- * Tactile concave/convex red acrylic dome with concentric metallic collar,
- * specular curved highlight, and radiant warning pulse depth.
- */
 @Composable
 fun NeuSosButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = 100.dp
+    size: Dp = 104.dp
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val haptic = LocalHapticFeedback.current
+    val playSound = rememberInteractionSound()
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.90f else 1.0f,
-        animationSpec = tween(durationMillis = 80),
+        targetValue = if (isPressed) 0.91f else 1.0f,
+        animationSpec = tween(durationMillis = 120),
         label = "sosScale"
     )
 
@@ -519,60 +443,40 @@ fun NeuSosButton(
         modifier = modifier
             .size(size)
             .scale(scale)
-            // Outer collar bevel
             .shadow(
-                elevation = if (isPressed) 4.dp else 14.dp,
+                elevation = if (isPressed) 4.dp else 18.dp,
                 shape = CircleShape,
                 ambientColor = NeuColors.RedShadow,
-                spotColor = Color(0x99EF4444)
+                spotColor = Color(0xAAEF4444)
             )
             .clip(CircleShape)
             .background(
                 Brush.radialGradient(
-                    colors = listOf(Color(0xFFE2E8F0), Color(0xFFCBD5E1), Color(0xFF94A3B8))
+                    colors = listOf(Color(0x55EF4444), Color(0x22EF4444), Color(0xFF141418))
                 )
             )
-            .border(
-                BorderStroke(
-                    width = 2.dp,
-                    brush = Brush.linearGradient(
-                        listOf(Color.White, Color(0xFF64748B))
-                    )
-                ),
-                CircleShape
-            )
-            .padding(6.dp),
+            .border(BorderStroke(1.5.dp, Color(0x88EF4444)), CircleShape)
+            .padding(8.dp),
         contentAlignment = Alignment.Center
     ) {
-        // Inner red acrylic dome
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .clip(CircleShape)
                 .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            Color(0xFFFF6B6B),
-                            Color(0xFFEF4444),
-                            Color(0xFFDC2626),
-                            Color(0xFF991B1B)
-                        ),
-                        center = Offset(Float.POSITIVE_INFINITY, 0f)
+                    Brush.verticalGradient(
+                        colors = listOf(Color(0xFFF87171), Color(0xFFEF4444), Color(0xFF991B1B))
                     )
                 )
-                .border(
-                    BorderStroke(
-                        width = 1.5.dp,
-                        brush = Brush.verticalGradient(
-                            listOf(Color(0x99FFFFFF), Color(0x40000000))
-                        )
-                    ),
-                    CircleShape
-                )
+                .border(BorderStroke(1.dp, Color(0x99FECACA)), CircleShape)
                 .clickable(
                     interactionSource = interactionSource,
-                    indication = rememberRipple(color = Color.White),
-                    onClick = onClick
+                    indication = null,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        playSound()
+                        onClick()
+                    }
                 ),
             contentAlignment = Alignment.Center
         ) {
@@ -586,15 +490,16 @@ fun NeuSosButton(
                         color = Color.White,
                         fontWeight = FontWeight.Black,
                         fontSize = 22.sp,
-                        letterSpacing = 1.sp
+                        letterSpacing = 1.2.sp
                     )
                 )
                 Text(
                     text = "HOLD",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        color = Color(0xFFFFD1D1),
+                        color = Color(0xFFFECACA),
                         fontWeight = FontWeight.Bold,
-                        fontSize = 9.sp
+                        fontSize = 9.sp,
+                        letterSpacing = 1.sp
                     )
                 )
             }
@@ -602,10 +507,6 @@ fun NeuSosButton(
     }
 }
 
-/**
- * Skeuomorphic Tactile Toggle Switch:
- * Recessed debossed track with a physical 3D sliding knob that has a tactile shine.
- */
 @Composable
 fun NeuSwitch(
     checked: Boolean,
@@ -613,38 +514,42 @@ fun NeuSwitch(
     modifier: Modifier = Modifier
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val trackWidth = 50.dp
+    val haptic = LocalHapticFeedback.current
+    val playSound = rememberInteractionSound()
+    val trackWidth = 48.dp
     val trackHeight = 28.dp
     val thumbSize = 22.dp
 
-    val trackBrush = if (checked) {
-        Brush.verticalGradient(listOf(Color(0xFF6B38FB), Color(0xFF4C1D95)))
-    } else {
-        neuDebossedBrush()
-    }
-
+    val trackColor by animateColorAsState(
+        targetValue = if (checked) LocaColors.VioletCore else Color(0xFF27272A),
+        animationSpec = tween(durationMillis = LocaTransitions.FastMs),
+        label = "switchTrackColor"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (checked) LocaColors.VioletBright.copy(alpha = 0.7f) else LocaColors.Hairline,
+        animationSpec = tween(durationMillis = LocaTransitions.FastMs),
+        label = "switchBorderColor"
+    )
     val thumbOffset by animateFloatAsState(
-        targetValue = if (checked) 22f else 0f,
-        animationSpec = tween(durationMillis = 150),
-        label = "switchThumb"
+        targetValue = if (checked) 20f else 0f,
+        animationSpec = tween(durationMillis = LocaTransitions.FastMs),
+        label = "switchThumbOffset"
     )
 
     Box(
         modifier = modifier
             .size(width = trackWidth, height = trackHeight)
             .clip(PillShape)
-            .background(trackBrush)
-            .border(
-                BorderStroke(
-                    1.dp,
-                    if (checked) Color(0x66DDD6FE) else Color(0x3564748B)
-                ),
-                PillShape
-            )
+            .background(trackColor)
+            .border(BorderStroke(1.dp, borderColor), PillShape)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
-                onClick = { onCheckedChange(!checked) }
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    playSound()
+                    onCheckedChange(!checked)
+                }
             )
             .padding(3.dp),
         contentAlignment = Alignment.CenterStart
@@ -653,24 +558,13 @@ fun NeuSwitch(
             modifier = Modifier
                 .offset(x = thumbOffset.dp)
                 .size(thumbSize)
-                .shadow(3.dp, CircleShape, ambientColor = Color(0x40000000), spotColor = Color(0x40000000))
+                .shadow(2.dp, CircleShape)
                 .clip(CircleShape)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0xFFFFFFFF), Color(0xFFF1F5F9), Color(0xFFE2E8F0))
-                    )
-                )
-                .border(
-                    BorderStroke(0.8.dp, Color(0x88FFFFFF)),
-                    CircleShape
-                )
+                .background(if (checked) Color.White else Color(0xFFD4D4D8))
         )
     }
 }
 
-/**
- * Style container for tactile category pills
- */
 data class NeuPillStyle(
     val bg: Brush,
     val border: BorderStroke,
@@ -678,7 +572,4 @@ data class NeuPillStyle(
     val contentColor: Color
 )
 
-/**
- * Helper container tuple
- */
 data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)

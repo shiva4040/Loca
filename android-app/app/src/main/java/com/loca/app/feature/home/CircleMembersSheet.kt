@@ -46,17 +46,17 @@ fun CircleMembersSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
-        contentColor = LocaColors.TextDark,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = LocaColors.ObsidianSurface,
+        contentColor = LocaColors.TextPrimary,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         dragHandle = {
             Box(
                 modifier = Modifier
                     .padding(vertical = 10.dp)
-                    .width(36.dp)
+                    .width(40.dp)
                     .height(4.dp)
                     .clip(PillShape)
-                    .background(Color(0xFFD1D5DB))
+                    .background(Color(0x33FFFFFF))
             )
         }
     ) {
@@ -66,7 +66,7 @@ fun CircleMembersSheet(
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 32.dp)
         ) {
-            // 1. Life360 Category Chips (Members, Pets, Keys, Luggage)
+            // 1. Category Chips (Members, Pets, Keys, Luggage)
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -79,7 +79,12 @@ fun CircleMembersSheet(
                     Row(
                         modifier = Modifier
                             .clip(PillShape)
-                            .background(if (isSelected) LocaColors.Life360PurpleDark else Color(0xFFF3F4F6))
+                            .background(if (isSelected) LocaColors.VioletCore else LocaColors.ObsidianElevated)
+                            .border(
+                                1.dp,
+                                if (isSelected) LocaColors.VioletBright.copy(alpha = 0.6f) else LocaColors.HairlineSubtle,
+                                PillShape
+                            )
                             .clickable { selectedCategory = category }
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -88,13 +93,13 @@ fun CircleMembersSheet(
                         Icon(
                             imageVector = icon,
                             contentDescription = category,
-                            tint = if (isSelected) Color.White else Color(0xFF374151),
+                            tint = if (isSelected) Color.White else LocaColors.TextSecondary,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = category,
                             style = MaterialTheme.typography.labelMedium.copy(
-                                color = if (isSelected) Color.White else Color(0xFF374151),
+                                color = if (isSelected) Color.White else LocaColors.TextSecondary,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 fontSize = 13.sp
                             )
@@ -172,16 +177,16 @@ fun CircleMembersSheet(
                             .fillMaxWidth()
                             .height(48.dp),
                         shape = PillShape,
-                        border = androidx.compose.foundation.BorderStroke(1.5.dp, LocaColors.Life360Purple),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.VioletBorder),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = Color.White,
-                            contentColor = LocaColors.Life360Purple
+                            containerColor = LocaColors.VioletSoftBg,
+                            contentColor = LocaColors.VioletBright
                         )
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.PersonAdd,
                             contentDescription = null,
-                            tint = LocaColors.Life360Purple,
+                            tint = LocaColors.VioletBright,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -189,7 +194,7 @@ fun CircleMembersSheet(
                             text = "Add a person",
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            color = LocaColors.Life360Purple
+                            color = LocaColors.VioletBright
                         )
                     }
                 }
@@ -328,7 +333,7 @@ fun Life360MemberRowItem(
                         text = "${member.battery}%",
                         fontSize = 9.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF374151)
+                        color = LocaColors.TextPrimary
                     )
                 }
             }

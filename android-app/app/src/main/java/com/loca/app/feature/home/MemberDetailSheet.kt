@@ -65,7 +65,7 @@ fun MemberDetailSheet(
                     .width(44.dp)
                     .height(4.dp)
                     .clip(PillShape)
-                    .background(Color(0xFFD1D5DB))
+                    .background(Color(0x33FFFFFF))
             )
         }
     ) {
@@ -194,8 +194,8 @@ fun MemberDetailSheet(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-                color = Color(0xFFF8FAFC),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                color = LocaColors.ObsidianElevated,
+                border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
             ) {
                 Row(
                     modifier = Modifier
@@ -665,9 +665,9 @@ private fun ActionCard(
             .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
-        color = Color.White,
-        shadowElevation = 1.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+        color = LocaColors.ObsidianElevated,
+        shadowElevation = 0.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
     ) {
         Row(
             modifier = Modifier
@@ -679,13 +679,14 @@ private fun ActionCard(
                 modifier = Modifier
                     .size(36.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFEDE9FE)),
+                    .background(LocaColors.VioletSoftBg)
+                    .border(1.dp, LocaColors.VioletBorder.copy(alpha = 0.5f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
-                    tint = LocaColors.Life360Purple,
+                    tint = LocaColors.VioletBright,
                     modifier = Modifier.size(18.dp)
                 )
             }

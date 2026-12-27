@@ -68,7 +68,7 @@ fun NotificationsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(LocaColors.ObsidianBg)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -155,7 +155,7 @@ fun NotificationsScreen(
                             .clickable { viewModel.selectCategory(category) },
                         color = if (isSelected) LocaColors.Life360Purple else Color.White,
                         shape = PillShape,
-                        border = if (isSelected) null else androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB)),
+                        border = if (isSelected) null else androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle),
                         shadowElevation = if (isSelected) 2.dp else 0.dp
                     ) {
                         Row(
@@ -293,13 +293,13 @@ private fun NotificationRow(
         isEmergency -> LocaColors.EmergencyRed
         isImpact -> LocaColors.WarningAmber
         item.unread -> LocaColors.Life360Purple
-        else -> Color(0xFFE5E7EB)
+        else -> LocaColors.HairlineSubtle
     }
 
     val cardBg = when {
-        isEmergency -> Color(0xFFFFF1F2)
-        isImpact -> Color(0xFFFFFBEB)
-        else -> Color.White
+        isEmergency -> LocaColors.EmergencyRedBg
+        isImpact -> LocaColors.WarningAmberBg
+        else -> LocaColors.ObsidianSurface
     }
 
     Surface(
@@ -327,9 +327,9 @@ private fun NotificationRow(
                     .background(
                         when {
                             isEmergency -> Color(0xFFFFE4E6)
-                            isImpact -> Color(0xFFFEF3C7)
+                            isImpact -> LocaColors.WarningAmberBg
                             item.unread -> LocaColors.Life360PurpleLight
-                            else -> Color(0xFFF3F4F6)
+                            else -> LocaColors.ObsidianElevated
                         }
                     ),
                 contentAlignment = Alignment.Center

@@ -1,26 +1,17 @@
 package com.loca.app.core.design
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.ripple.rememberRipple
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -29,18 +20,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Neu-Skeuomorphic Tactile Surface:
- * Features satin convex dome gradient, chamfered light-reflecting bevel,
- * and diffused dual-depth drop shadow.
+ * Obsidian Glass Surface (dark, crisp hairline border, minimal depth)
  */
 @Composable
 fun GlassSurface(
     modifier: Modifier = Modifier,
     shape: Shape = GlassCardShape,
     backgroundColor: Color = LocaColors.GlassSurfaceCard,
-    borderColor: Color = LocaColors.BorderLight,
+    borderColor: Color = LocaColors.Hairline,
     borderWidth: Dp = 1.dp,
-    elevation: Dp = 2.dp,
+    elevation: Dp = 6.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(
@@ -48,8 +37,8 @@ fun GlassSurface(
             .shadow(
                 elevation = elevation,
                 shape = shape,
-                ambientColor = Color(0x140F172A),
-                spotColor = Color(0x1A0F172A)
+                ambientColor = Color(0x88000000),
+                spotColor = Color(0x99000000)
             )
             .clip(shape)
             .background(backgroundColor)
@@ -58,19 +47,14 @@ fun GlassSurface(
     )
 }
 
-/**
- * Neu-Skeuomorphic Glass/Ceramic Button:
- * Tactile pill button with convex surface, skeuomorphic upper gloss sheen,
- * and realistic press reaction.
- */
 @Composable
 fun GlassButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape = PillShape,
-    backgroundColor: Color = LocaColors.GlassSurfaceDark,
-    borderColor: Color = LocaColors.GlassBorderLight,
+    backgroundColor: Color = LocaColors.ObsidianElevated,
+    borderColor: Color = LocaColors.Hairline,
     contentColor: Color = LocaColors.TextPrimary,
     leadingIcon: ImageVector? = null,
     text: String
@@ -86,11 +70,6 @@ fun GlassButton(
     )
 }
 
-/**
- * Primary Accent Button:
- * Luxurious 3D tactile electric purple button with specular top reflection,
- * subtle chamfer bevel, and rich purple depth drop shadow.
- */
 @Composable
 fun GlassPrimaryButton(
     onClick: () -> Unit,
@@ -109,11 +88,6 @@ fun GlassPrimaryButton(
     )
 }
 
-/**
- * Emergency SOS Button:
- * 3D convex crimson button with specular reflection, bright alert bevel,
- * and deep red ambient glow shadow.
- */
 @Composable
 fun GlassEmergencyButton(
     onClick: () -> Unit,
@@ -128,10 +102,6 @@ fun GlassEmergencyButton(
     )
 }
 
-/**
- * Circular Neu-Skeuomorphic Icon Button:
- * Tactile extruded ceramic disc with dual-ring bezel and embossed icon.
- */
 @Composable
 fun GlassIconButton(
     icon: ImageVector,
@@ -141,7 +111,7 @@ fun GlassIconButton(
     size: Dp = 46.dp,
     iconSize: Dp = 20.dp,
     isActive: Boolean = false,
-    tint: Color = if (isActive) LocaColors.PrimaryBlue else LocaColors.TextPrimary
+    tint: Color = if (isActive) LocaColors.VioletBright else LocaColors.TextPrimary
 ) {
     NeuIconButton(
         icon = icon,
@@ -156,15 +126,15 @@ fun GlassIconButton(
 }
 
 /**
- * Status Pill Badge (Online, Driving, Emergency, Offline)
+ * Minimal Status Pill Badge (Online, Driving, Emergency, Offline)
  */
 @Composable
 fun StatusBadge(
     text: String,
     dotColor: Color = LocaColors.SafetyGreen,
-    backgroundColor: Color = Color(0x1A10B981),
-    borderColor: Color = Color(0x4010B981),
-    textColor: Color = Color(0xFF047857),
+    backgroundColor: Color = dotColor.copy(alpha = 0.14f),
+    borderColor: Color = dotColor.copy(alpha = 0.35f),
+    textColor: Color = dotColor,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -172,7 +142,7 @@ fun StatusBadge(
             .clip(PillShape)
             .background(backgroundColor)
             .border(1.dp, borderColor, PillShape)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+            .padding(horizontal = 9.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
@@ -182,7 +152,7 @@ fun StatusBadge(
                 .clip(CircleShape)
                 .background(dotColor)
         )
-        Spacer(modifier = Modifier.width(5.dp))
+        Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall.copy(

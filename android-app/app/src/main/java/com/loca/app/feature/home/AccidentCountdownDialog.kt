@@ -41,15 +41,15 @@ fun AccidentCountdownDialog(
         onDismissRequest = {}, // Cannot be dismissed by outside click
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)
     ) {
-        GlassSurface(
+        BorderBeamContainer(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            shape = GlassCardShape,
-            backgroundColor = Color(0xFA150508),
-            borderColor = LocaColors.EmergencyRed,
-            borderWidth = 2.dp,
-            elevation = 24.dp
+            cornerRadius = 24.dp,
+            beamColor = LocaColors.EmergencyRedLight,
+            secondaryColor = LocaColors.EmergencyRedDark,
+            backgroundColor = Color(0xFA140609),
+            active = true
         ) {
             Column(
                 modifier = Modifier

@@ -43,7 +43,7 @@ fun MembersScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(LocaColors.ObsidianBg)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -149,11 +149,11 @@ fun MembersScreen(
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(20.dp),
-                            color = Color.White,
+                            color = LocaColors.ObsidianSurface,
                             shadowElevation = 2.dp,
                             border = androidx.compose.foundation.BorderStroke(
                                 if (activePlan == "SILVER") 2.dp else 1.dp,
-                                if (activePlan == "SILVER") LocaColors.Life360Purple else Color(0xFFE2E8F0)
+                                if (activePlan == "SILVER") LocaColors.Life360Purple else LocaColors.HairlineSubtle
                             )
                         ) {
                             Column(modifier = Modifier.padding(18.dp)) {
@@ -163,7 +163,7 @@ fun MembersScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = Color(0xFF475569), modifier = Modifier.size(20.dp))
+                                        Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = LocaColors.TextSecondary, modifier = Modifier.size(20.dp))
                                         Text("Silver Plan", fontWeight = FontWeight.Bold, fontSize = 17.sp, color = LocaColors.TextDark)
                                     }
                                     Text("₹199/mo", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = LocaColors.Life360Purple)
@@ -172,7 +172,7 @@ fun MembersScreen(
                                 Text(
                                     text = "7-day location history · Unlimited Places & Geofence alerts · Real-time Crash Detection",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF64748B)
+                                    color = LocaColors.TextSecondary
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
                                 OutlinedButton(
@@ -193,7 +193,7 @@ fun MembersScreen(
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(20.dp),
-                            color = Color.White,
+                            color = LocaColors.ObsidianSurface,
                             shadowElevation = 3.dp,
                             border = androidx.compose.foundation.BorderStroke(
                                 if (activePlan == "GOLD") 2.dp else 1.dp,
@@ -213,7 +213,7 @@ fun MembersScreen(
                                     Box(
                                         modifier = Modifier
                                             .clip(PillShape)
-                                            .background(Color(0xFFFEF3C7))
+                                            .background(LocaColors.WarningAmberBg)
                                             .padding(horizontal = 10.dp, vertical = 3.dp)
                                     ) {
                                         Text("₹399/mo", color = Color(0xFFD97706), fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -223,7 +223,7 @@ fun MembersScreen(
                                 Text(
                                     text = "30-day location history · Family Impact Broadcast · Priority 24/7 SOS Dispatch · Full Driving Analytics",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFF64748B)
+                                    color = LocaColors.TextSecondary
                                 )
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Button(
@@ -246,7 +246,7 @@ fun MembersScreen(
                     pendingPlan?.let { target ->
                         AlertDialog(
                             onDismissRequest = { pendingPlan = null },
-                            containerColor = Color.White,
+                            containerColor = LocaColors.ObsidianSurface,
                             title = {
                                 Text(
                                     text = if (target == "GOLD") "Activate Gold Premium" else "Activate Silver Plan",
@@ -261,7 +261,7 @@ fun MembersScreen(
                                     } else {
                                         "Unlock 7-day history, Unlimited Places, and Crash Detection."
                                     },
-                                    color = Color(0xFF475569)
+                                    color = LocaColors.TextSecondary
                                 )
                             },
                             confirmButton = {
@@ -278,7 +278,7 @@ fun MembersScreen(
                             },
                             dismissButton = {
                                 TextButton(onClick = { pendingPlan = null }) {
-                                    Text("Cancel", color = Color(0xFF64748B))
+                                    Text("Cancel", color = LocaColors.TextSecondary)
                                 }
                             }
                         )
@@ -740,9 +740,9 @@ private fun MemberRowCard(
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
+        color = LocaColors.ObsidianSurface,
         shadowElevation = 1.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
     ) {
         Row(
             modifier = Modifier
@@ -790,7 +790,7 @@ private fun MemberRowCard(
                         Box(
                             modifier = Modifier
                                 .clip(PillShape)
-                                .background(if (member.battery <= 20) Color(0xFFFEE2E2) else Color(0xFFF3F4F6))
+                                .background(if (member.battery <= 20) LocaColors.EmergencyRedBg else LocaColors.ObsidianElevated)
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
@@ -863,9 +863,9 @@ private fun ActivityRowCard(member: Member) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
-        color = Color.White,
+        color = LocaColors.ObsidianSurface,
         shadowElevation = 1.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
     ) {
         Row(
             modifier = Modifier
@@ -877,7 +877,7 @@ private fun ActivityRowCard(member: Member) {
                 modifier = Modifier
                     .size(34.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFEDE9FE)),
+                    .background(LocaColors.VioletSoftBg),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

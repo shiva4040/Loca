@@ -55,7 +55,7 @@ fun PlacesScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(LocaColors.ObsidianBg)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -187,7 +187,7 @@ fun PlacesScreen(
         if (uiState.isAddPlaceDialogOpen) {
             AlertDialog(
                 onDismissRequest = { viewModel.setAddPlaceDialogOpen(false) },
-                containerColor = Color.White,
+                containerColor = LocaColors.ObsidianSurface,
                 shape = RoundedCornerShape(24.dp),
                 title = { Text("Add Saved Place", color = LocaColors.TextDark, fontWeight = FontWeight.Bold) },
                 text = {
@@ -260,7 +260,7 @@ fun PlacesScreen(
         if (uiState.editingPlace != null) {
             AlertDialog(
                 onDismissRequest = { viewModel.setEditingPlace(null) },
-                containerColor = Color.White,
+                containerColor = LocaColors.ObsidianSurface,
                 shape = RoundedCornerShape(24.dp),
                 title = { Text("Edit Place", color = LocaColors.TextDark, fontWeight = FontWeight.Bold) },
                 text = {
@@ -334,7 +334,7 @@ fun PlacesScreen(
         uiState.deletingPlace?.let { placeToDelete ->
             AlertDialog(
                 onDismissRequest = { viewModel.setDeletingPlace(null) },
-                containerColor = Color.White,
+                containerColor = LocaColors.ObsidianSurface,
                 shape = RoundedCornerShape(24.dp),
                 title = { Text("Delete Place?", color = LocaColors.TextDark, fontWeight = FontWeight.Bold) },
                 text = {
@@ -365,7 +365,7 @@ fun PlacesScreen(
         uiState.selectedPlaceForVisits?.let { placeForVisits ->
             AlertDialog(
                 onDismissRequest = { viewModel.selectPlaceForVisits(null) },
-                containerColor = Color.White,
+                containerColor = LocaColors.ObsidianSurface,
                 shape = RoundedCornerShape(24.dp),
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -417,8 +417,8 @@ fun PlacesScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .clip(RoundedCornerShape(12.dp))
-                                            .background(Color(0xFFF9FAFB))
-                                            .border(1.dp, Color(0xFFE5E7EB), RoundedCornerShape(12.dp))
+                                            .background(LocaColors.ObsidianElevated)
+                                            .border(1.dp, LocaColors.HairlineSubtle, RoundedCornerShape(12.dp))
                                             .padding(12.dp)
                                     ) {
                                         Row(
@@ -482,9 +482,9 @@ private fun PlaceRowCard(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = Color.White,
+        color = LocaColors.ObsidianSurface,
         shadowElevation = 2.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
     ) {
         Column(
             modifier = Modifier
@@ -547,14 +547,14 @@ private fun PlaceRowCard(
                         checkedThumbColor = Color.White,
                         checkedTrackColor = LocaColors.Life360Purple,
                         uncheckedThumbColor = Color.White,
-                        uncheckedTrackColor = Color(0xFFE5E7EB)
+                        uncheckedTrackColor = LocaColors.HairlineSubtle
                     )
                 )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            HorizontalDivider(color = Color(0xFFF3F4F6))
+            HorizontalDivider(color = LocaColors.HairlineSubtle)
 
             Spacer(modifier = Modifier.height(8.dp))
 

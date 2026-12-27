@@ -1,10 +1,13 @@
 package com.loca.app.core.navigation
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -12,19 +15,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.*
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.loca.app.LocaApplication
 import com.loca.app.core.design.*
 import com.loca.app.feature.auth.LoginScreen
@@ -36,11 +40,6 @@ import com.loca.app.feature.members.MembersScreen
 import com.loca.app.feature.notifications.NotificationsScreen
 import com.loca.app.feature.places.PlacesScreen
 import com.loca.app.feature.safety.SafetyScreen
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import com.loca.app.feature.settings.SettingsScreen
 
 @Composable
@@ -64,22 +63,30 @@ fun LocaNavGraph(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(LocaColors.ObsidianBg)
+    ) {
         NavHost(
             navController = navController,
             startDestination = startDestination,
             modifier = Modifier.fillMaxSize(),
             enterTransition = {
-                fadeIn(animationSpec = tween(220)) + slideInHorizontally(animationSpec = tween(260)) { it / 6 }
+                fadeIn(animationSpec = tween(LocaTransitions.NormalMs, easing = LocaTransitions.Easing)) +
+                    slideInHorizontally(animationSpec = tween(LocaTransitions.MediumMs, easing = LocaTransitions.Easing)) { it / 8 }
             },
             exitTransition = {
-                fadeOut(animationSpec = tween(180)) + slideOutHorizontally(animationSpec = tween(220)) { -it / 8 }
+                fadeOut(animationSpec = tween(LocaTransitions.FastMs, easing = LocaTransitions.Easing)) +
+                    slideOutHorizontally(animationSpec = tween(LocaTransitions.NormalMs, easing = LocaTransitions.Easing)) { -it / 10 }
             },
             popEnterTransition = {
-                fadeIn(animationSpec = tween(220)) + slideInHorizontally(animationSpec = tween(260)) { -it / 6 }
+                fadeIn(animationSpec = tween(LocaTransitions.NormalMs, easing = LocaTransitions.Easing)) +
+                    slideInHorizontally(animationSpec = tween(LocaTransitions.MediumMs, easing = LocaTransitions.Easing)) { -it / 8 }
             },
             popExitTransition = {
-                fadeOut(animationSpec = tween(180)) + slideOutHorizontally(animationSpec = tween(220)) { it / 6 }
+                fadeOut(animationSpec = tween(LocaTransitions.FastMs, easing = LocaTransitions.Easing)) +
+                    slideOutHorizontally(animationSpec = tween(LocaTransitions.NormalMs, easing = LocaTransitions.Easing)) { it / 8 }
             }
         ) {
             // Authentication Routes
@@ -201,7 +208,7 @@ fun LocaNavGraph(
             }
         }
 
-        // Life360 Docked Bottom Navigation Bar (Shown on primary tabs)
+        // Obsidian Glass Docked Bottom Navigation Bar (Shown on primary tabs)
         if (isPrimaryScreen) {
             Life360BottomBar(
                 currentRoute = currentDestination ?: Screen.Location.route,
@@ -233,76 +240,106 @@ fun Life360BottomBar(
     onItemClick: (Screen) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = Color.White,
-        shadowElevation = 12.dp,
-        border = BorderStroke(0.8.dp, Color(0xFFE2E8F0))
+    val haptic = LocalHapticFeedback.current
+    val playSound = rememberInteractionSound()
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
-        Row(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
+                .shadow(
+                    elevation = 16.dp,
+                    shape = RoundedCornerShape(24.dp),
+                    ambientColor = Color(0x99000000),
+                    spotColor = Color(0xAA000000)
+                ),
+            shape = RoundedCornerShape(24.dp),
+            color = Color(0xF00F0F14),
+            border = BorderStroke(1.dp, LocaColors.Hairline)
         ) {
-            Screen.bottomNavItems.forEach { screen ->
-                val isSelected = currentRoute == screen.route
-                val itemColor by animateColorAsState(
-                    targetValue = if (isSelected) LocaColors.Life360Purple else Color(0xFF64748B),
-                    animationSpec = tween(200),
-                    label = "navItemColor"
-                )
-                val pillColor by animateColorAsState(
-                    targetValue = if (isSelected) LocaColors.Life360Purple.copy(alpha = 0.12f) else Color.Transparent,
-                    animationSpec = tween(200),
-                    label = "navPillColor"
-                )
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable(
-                            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                            indication = null
-                        ) {
-                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                            onItemClick(screen)
-                        }
-                        .padding(vertical = 2.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(PillShape)
-                            .background(pillColor)
-                            .padding(horizontal = 16.dp, vertical = 5.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        screen.icon?.let { icon ->
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = screen.title,
-                                tint = itemColor,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    Text(
-                        text = screen.title,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = itemColor,
-                            fontSize = 11.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                        )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Screen.bottomNavItems.forEach { screen ->
+                    val isSelected = currentRoute == screen.route
+                    val itemColor by animateColorAsState(
+                        targetValue = if (isSelected) LocaColors.VioletBright else LocaColors.TextTertiary,
+                        animationSpec = tween(LocaTransitions.FastMs),
+                        label = "navItemColor"
                     )
+                    val pillColor by animateColorAsState(
+                        targetValue = if (isSelected) LocaColors.VioletCore.copy(alpha = 0.22f) else Color.Transparent,
+                        animationSpec = tween(LocaTransitions.FastMs),
+                        label = "navPillColor"
+                    )
+                    val pillBorder by animateColorAsState(
+                        targetValue = if (isSelected) LocaColors.VioletBorder else Color.Transparent,
+                        animationSpec = tween(LocaTransitions.FastMs),
+                        label = "navPillBorder"
+                    )
+                    val itemScale by animateFloatAsState(
+                        targetValue = if (isSelected) 1.0f else 0.96f,
+                        animationSpec = tween(LocaTransitions.FastMs),
+                        label = "navItemScale"
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .scale(itemScale)
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                playSound()
+                                onItemClick(screen)
+                            }
+                            .padding(vertical = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(PillShape)
+                                .background(pillColor)
+                                .border(1.dp, pillBorder, PillShape)
+                                .padding(horizontal = 16.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            screen.icon?.let { icon ->
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = screen.title,
+                                    tint = itemColor,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(3.dp))
+
+                        Text(
+                            text = screen.title,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = if (isSelected) LocaColors.TextPrimary else LocaColors.TextTertiary,
+                                fontSize = 10.sp,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                letterSpacing = 0.2.sp
+                            ),
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }

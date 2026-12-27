@@ -59,6 +59,9 @@ class MainActivity : ComponentActivity() {
                 updateInfo?.let { info ->
                     AlertDialog(
                         onDismissRequest = { if (!isDownloadingUpdate) updateInfo = null },
+                        containerColor = com.loca.app.core.design.LocaColors.ObsidianSurface,
+                        titleContentColor = com.loca.app.core.design.LocaColors.TextPrimary,
+                        textContentColor = com.loca.app.core.design.LocaColors.TextSecondary,
                         title = { Text("Update Available (v${info.versionName})") },
                         text = {
                             Column {
@@ -67,6 +70,8 @@ class MainActivity : ComponentActivity() {
                                     Spacer(modifier = Modifier.height(12.dp))
                                     LinearProgressIndicator(
                                         progress = { downloadProgress / 100f },
+                                        color = com.loca.app.core.design.LocaColors.VioletCore,
+                                        trackColor = com.loca.app.core.design.LocaColors.ObsidianElevated,
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
@@ -81,6 +86,10 @@ class MainActivity : ComponentActivity() {
                         confirmButton = {
                             Button(
                                 enabled = !isDownloadingUpdate,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = com.loca.app.core.design.LocaColors.VioletCore,
+                                    contentColor = androidx.compose.ui.graphics.Color.White
+                                ),
                                 onClick = {
                                     isDownloadingUpdate = true
                                     downloadError = null
@@ -104,7 +113,7 @@ class MainActivity : ComponentActivity() {
                         dismissButton = {
                             if (!isDownloadingUpdate) {
                                 TextButton(onClick = { updateInfo = null }) {
-                                    Text("Later")
+                                    Text("Later", color = com.loca.app.core.design.LocaColors.TextSecondary)
                                 }
                             }
                         }

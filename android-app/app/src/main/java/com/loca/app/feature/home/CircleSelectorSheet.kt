@@ -65,14 +65,15 @@ fun CircleSelectorSheet(
                 ) { onDismiss() }
         )
 
-        // 2. Top-attached Life360 Dropdown Surface
+        // 2. Top-attached Obsidian Dropdown Surface
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
-                .shadow(16.dp, RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)),
-            shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp),
-            color = Color.White
+                .shadow(20.dp, RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)),
+            shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
+            color = LocaColors.ObsidianSurface,
+            border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.Hairline)
         ) {
             Column(
                 modifier = Modifier
@@ -86,16 +87,14 @@ fun CircleSelectorSheet(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                 ) {
-                    // Centered Pill Button (clicking it collapses the switcher)
                     Surface(
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .shadow(2.dp, PillShape, ambientColor = Color(0x15000000))
                             .clip(PillShape)
                             .clickable { onDismiss() },
                         shape = PillShape,
-                        color = Color.White,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                        color = LocaColors.ObsidianElevated,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.Hairline)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
@@ -106,20 +105,19 @@ fun CircleSelectorSheet(
                                 text = selectedCircle?.name ?: "Family",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = LocaColors.TextDark,
+                                    color = LocaColors.TextPrimary,
                                     fontSize = 16.sp
                                 )
                             )
                             Icon(
                                 imageVector = Icons.Rounded.ArrowDropUp,
                                 contentDescription = "Close",
-                                tint = LocaColors.Life360Purple,
+                                tint = LocaColors.VioletBright,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
                     }
 
-                    // Top Right: +👤 Add Person / Manage Members
                     IconButton(
                         onClick = {
                             onDismiss()
@@ -132,8 +130,8 @@ fun CircleSelectorSheet(
                         Icon(
                             imageVector = Icons.Rounded.PersonAddAlt1,
                             contentDescription = "Add Person",
-                            tint = LocaColors.Life360Purple,
-                            modifier = Modifier.size(26.dp)
+                            tint = LocaColors.VioletBright,
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }
@@ -152,8 +150,8 @@ fun CircleSelectorSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (isCurrent) Color(0xFFF9F7FF) else Color.Transparent)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (isCurrent) LocaColors.VioletSoftBg else Color.Transparent)
                                 .clickable {
                                     onSelectCircle(circle.id)
                                     onDismiss()
@@ -349,8 +347,8 @@ fun CircleAvatarCluster(
                 .size(24.dp)
                 .align(Alignment.BottomEnd)
                 .clip(CircleShape)
-                .background(Color(0xFF06B6D4))
-                .border(2.dp, Color.White, CircleShape),
+                .background(LocaColors.VioletCore)
+                .border(2.dp, LocaColors.ObsidianSurface, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Text(

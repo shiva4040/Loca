@@ -52,7 +52,7 @@ fun SettingsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(LocaColors.ObsidianBg)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -73,7 +73,7 @@ fun SettingsScreen(
                         .size(40.dp)
                         .clip(CircleShape)
                         .background(Color.White)
-                        .border(1.dp, Color(0xFFE5E7EB), CircleShape)
+                        .border(1.dp, LocaColors.HairlineSubtle, CircleShape)
                         .clickable { onNavigateBack() },
                     contentAlignment = Alignment.Center
                 ) {
@@ -111,7 +111,7 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.SemiBold,
                                 letterSpacing = 1.sp,
-                                color = Color(0xFF6B7280)
+                                color = LocaColors.TextSecondary
                             )
                         )
                         TextButton(
@@ -130,9 +130,9 @@ fun SettingsScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        color = Color.White,
+                        color = LocaColors.ObsidianSurface,
                         shadowElevation = 1.dp,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Row(
@@ -155,7 +155,7 @@ fun SettingsScreen(
                                     Spacer(modifier = Modifier.width(14.dp))
                                     Column {
                                         Text(userName, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
-                                        Text("$userEmail · Active Session", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6B7280))
+                                        Text("$userEmail · Active Session", style = MaterialTheme.typography.bodyMedium, color = LocaColors.TextSecondary)
                                     }
                                 }
                                 Box(
@@ -170,7 +170,7 @@ fun SettingsScreen(
 
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 16.dp),
-                                color = Color(0xFFF3F4F6)
+                                color = LocaColors.HairlineSubtle
                             )
 
                             // Permanent Public Member ID
@@ -179,7 +179,7 @@ fun SettingsScreen(
                                     .fillMaxWidth()
                                     .padding(16.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(0xFFF5F3FF))
+                                    .background(LocaColors.VioletSoftBg)
                                     .border(1.dp, Color(0xFFDDD6FE), RoundedCornerShape(12.dp))
                                     .padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -193,7 +193,7 @@ fun SettingsScreen(
                                             fontWeight = FontWeight.Bold,
                                             letterSpacing = 1.sp
                                         ),
-                                        color = Color(0xFF6B7280)
+                                        color = LocaColors.TextSecondary
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
@@ -235,20 +235,20 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 1.sp,
-                            color = Color(0xFF6B7280)
+                            color = LocaColors.TextSecondary
                         )
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        color = Color.White,
+                        color = LocaColors.ObsidianSurface,
                         shadowElevation = 1.dp,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text("Impact Sensitivity Threshold", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
-                            Text("Calibrates motion heuristics for vehicle impact vs severe bumps", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6B7280))
+                            Text("Calibrates motion heuristics for vehicle impact vs severe bumps", style = MaterialTheme.typography.bodyMedium, color = LocaColors.TextSecondary)
 
                             Spacer(modifier = Modifier.height(12.dp))
 
@@ -259,7 +259,7 @@ fun SettingsScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(PillShape)
-                                            .background(if (isSelected) LocaColors.Life360Purple else Color(0xFFF3F4F6))
+                                            .background(if (isSelected) LocaColors.Life360Purple else LocaColors.ObsidianElevated)
                                             .clickable { viewModel.setSensitivity(sens) }
                                             .padding(vertical = 10.dp),
                                         contentAlignment = Alignment.Center
@@ -267,7 +267,7 @@ fun SettingsScreen(
                                         Text(
                                             text = sens.name.lowercase().replaceFirstChar { it.uppercase() },
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                color = if (isSelected) Color.White else Color(0xFF374151),
+                                                color = if (isSelected) Color.White else LocaColors.TextSecondary,
                                                 fontWeight = FontWeight.Bold
                                             )
                                         )
@@ -275,10 +275,10 @@ fun SettingsScreen(
                                 }
                             }
 
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp), color = Color(0xFFF3F4F6))
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp), color = LocaColors.HairlineSubtle)
 
                             Text("SOS Countdown Duration", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
-                            Text("Seconds before automated SOS alert broadcasts to Circle", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6B7280))
+                            Text("Seconds before automated SOS alert broadcasts to Circle", style = MaterialTheme.typography.bodyMedium, color = LocaColors.TextSecondary)
 
                             Spacer(modifier = Modifier.height(12.dp))
 
@@ -289,7 +289,7 @@ fun SettingsScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(PillShape)
-                                            .background(if (isSelected) LocaColors.Life360Purple else Color(0xFFF3F4F6))
+                                            .background(if (isSelected) LocaColors.Life360Purple else LocaColors.ObsidianElevated)
                                             .clickable { viewModel.setCountdownDuration(sec) }
                                             .padding(vertical = 10.dp),
                                         contentAlignment = Alignment.Center
@@ -297,7 +297,7 @@ fun SettingsScreen(
                                         Text(
                                             text = "$sec sec",
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                color = if (isSelected) Color.White else Color(0xFF374151),
+                                                color = if (isSelected) Color.White else LocaColors.TextSecondary,
                                                 fontWeight = FontWeight.Bold
                                             )
                                         )
@@ -315,16 +315,16 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 1.sp,
-                            color = Color(0xFF6B7280)
+                            color = LocaColors.TextSecondary
                         )
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        color = Color.White,
+                        color = LocaColors.ObsidianSurface,
                         shadowElevation = 1.dp,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(
@@ -334,7 +334,7 @@ fun SettingsScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("Precise Location Sharing", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
-                                    Text("Share high-accuracy GPS with active Circle members", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6B7280))
+                                    Text("Share high-accuracy GPS with active Circle members", style = MaterialTheme.typography.bodyMedium, color = LocaColors.TextSecondary)
                                 }
                                 Switch(
                                     checked = uiState.locationSharingEnabled,
@@ -342,12 +342,12 @@ fun SettingsScreen(
                                     colors = SwitchDefaults.colors(
                                         checkedThumbColor = Color.White,
                                         checkedTrackColor = LocaColors.Life360Purple,
-                                        uncheckedTrackColor = Color(0xFFE5E7EB)
+                                        uncheckedTrackColor = LocaColors.HairlineSubtle
                                     )
                                 )
                             }
 
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = Color(0xFFF3F4F6))
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = LocaColors.HairlineSubtle)
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -356,7 +356,7 @@ fun SettingsScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("Driving Analytics Logging", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
-                                    Text("Calculate safety scores and speed metrics during trips", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6B7280))
+                                    Text("Calculate safety scores and speed metrics during trips", style = MaterialTheme.typography.bodyMedium, color = LocaColors.TextSecondary)
                                 }
                                 Switch(
                                     checked = uiState.drivingAnalyticsEnabled,
@@ -364,7 +364,7 @@ fun SettingsScreen(
                                     colors = SwitchDefaults.colors(
                                         checkedThumbColor = Color.White,
                                         checkedTrackColor = LocaColors.Life360Purple,
-                                        uncheckedTrackColor = Color(0xFFE5E7EB)
+                                        uncheckedTrackColor = LocaColors.HairlineSubtle
                                     )
                                 )
                             }
@@ -395,20 +395,20 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 1.sp,
-                            color = Color(0xFF6B7280)
+                            color = LocaColors.TextSecondary
                         )
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        color = Color.White,
+                        color = LocaColors.ObsidianSurface,
                         shadowElevation = 1.dp,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text("Tracking Frequency Mode", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
-                            Text("Adapts GPS interval and displacement thresholds", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6B7280))
+                            Text("Adapts GPS interval and displacement thresholds", style = MaterialTheme.typography.bodyMedium, color = LocaColors.TextSecondary)
 
                             Spacer(modifier = Modifier.height(12.dp))
 
@@ -424,7 +424,7 @@ fun SettingsScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(PillShape)
-                                            .background(if (isSelected) LocaColors.Life360Purple else Color(0xFFF3F4F6))
+                                            .background(if (isSelected) LocaColors.Life360Purple else LocaColors.ObsidianElevated)
                                             .clickable {
                                                 LocaLocationService.setMode(context, mode)
                                             }
@@ -434,7 +434,7 @@ fun SettingsScreen(
                                         Text(
                                             text = label,
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                color = if (isSelected) Color.White else Color(0xFF374151),
+                                                color = if (isSelected) Color.White else LocaColors.TextSecondary,
                                                 fontWeight = FontWeight.Bold
                                             )
                                         )
@@ -442,7 +442,7 @@ fun SettingsScreen(
                                 }
                             }
 
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp), color = Color(0xFFF3F4F6))
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 14.dp), color = LocaColors.HairlineSubtle)
 
                             // Status & Diagnostics
                             Row(
@@ -509,11 +509,11 @@ fun SettingsScreen(
                                 Surface(
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(12.dp),
-                                    color = Color(0xFFF9FAFB),
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                                    color = LocaColors.ObsidianElevated,
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp)) {
-                                        Text("Last GPS Fix", style = MaterialTheme.typography.labelSmall, color = Color(0xFF6B7280))
+                                        Text("Last GPS Fix", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextSecondary)
                                         Text(
                                             text = formatTimeAgo(locaPrefs.lastGpsFixTimestamp),
                                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
@@ -524,11 +524,11 @@ fun SettingsScreen(
                                 Surface(
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(12.dp),
-                                    color = Color(0xFFF9FAFB),
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                                    color = LocaColors.ObsidianElevated,
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
                                 ) {
                                     Column(modifier = Modifier.padding(10.dp)) {
-                                        Text("Last Server Sync", style = MaterialTheme.typography.labelSmall, color = Color(0xFF6B7280))
+                                        Text("Last Server Sync", style = MaterialTheme.typography.labelSmall, color = LocaColors.TextSecondary)
                                         Text(
                                             text = formatTimeAgo(locaPrefs.lastSuccessfulUploadTimestamp),
                                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
@@ -554,7 +554,7 @@ fun SettingsScreen(
                                         context.startActivity(intent)
                                     },
                                     modifier = Modifier.weight(1f),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF3F4F6)),
+                                    colors = ButtonDefaults.buttonColors(containerColor = LocaColors.ObsidianElevated),
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                                 ) {
                                     Icon(Icons.Rounded.Security, contentDescription = null, modifier = Modifier.size(14.dp), tint = LocaColors.TextDark)
@@ -570,7 +570,7 @@ fun SettingsScreen(
                                         context.startActivity(intent)
                                     },
                                     modifier = Modifier.weight(1f),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF3F4F6)),
+                                    colors = ButtonDefaults.buttonColors(containerColor = LocaColors.ObsidianElevated),
                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                                 ) {
                                     Icon(Icons.Rounded.LocationSearching, contentDescription = null, modifier = Modifier.size(14.dp), tint = LocaColors.TextDark)
@@ -589,7 +589,7 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 1.sp,
-                            color = Color(0xFF6B7280)
+                            color = LocaColors.TextSecondary
                         )
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -598,8 +598,8 @@ fun SettingsScreen(
                             .fillMaxWidth()
                             .clickable { viewModel.setLogoutConfirmOpen(true) },
                         shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFFFEF2F2),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFEE2E2))
+                        color = Color(0xFF230A0D),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.EmergencyRedBg)
                     ) {
                         Row(
                             modifier = Modifier
@@ -625,7 +625,7 @@ fun SettingsScreen(
                             Text(
                                 text = "Sign out of account",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFF991B1B)
+                                color = LocaColors.EmergencyRedLight
                             )
                         }
                     }
@@ -649,16 +649,16 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 1.sp,
-                            color = Color(0xFF6B7280)
+                            color = LocaColors.TextSecondary
                         )
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        color = Color.White,
+                        color = LocaColors.ObsidianSurface,
                         shadowElevation = 1.dp,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(
@@ -668,7 +668,7 @@ fun SettingsScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("Auto-Logout on Screen Off", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
-                                    Text("Requires login again when screen locks or app closes", style = MaterialTheme.typography.bodySmall, color = Color(0xFF6B7280))
+                                    Text("Requires login again when screen locks or app closes", style = MaterialTheme.typography.bodySmall, color = LocaColors.TextSecondary)
                                 }
                                 Switch(
                                     checked = autoLogoutEnabled,
@@ -679,7 +679,7 @@ fun SettingsScreen(
                                     colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = LocaColors.Life360Purple)
                                 )
                             }
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = Color(0xFFF3F4F6))
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = LocaColors.HairlineSubtle)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -687,7 +687,7 @@ fun SettingsScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("Phone-Drop Impact Alert", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
-                                    Text("Record & surface a check-in prompt on high-G phone drops", style = MaterialTheme.typography.bodySmall, color = Color(0xFF6B7280))
+                                    Text("Record & surface a check-in prompt on high-G phone drops", style = MaterialTheme.typography.bodySmall, color = LocaColors.TextSecondary)
                                 }
                                 Switch(
                                     checked = phoneDropEnabled,
@@ -708,21 +708,21 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                             letterSpacing = 1.sp,
-                            color = Color(0xFF6B7280)
+                            color = LocaColors.TextSecondary
                         )
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        color = Color.White,
+                        color = LocaColors.ObsidianSurface,
                         shadowElevation = 1.dp,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text("In-App Updates", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
                             Spacer(modifier = Modifier.height(4.dp))
-                            Text(updateStatusText, style = MaterialTheme.typography.bodySmall, color = Color(0xFF6B7280))
+                            Text(updateStatusText, style = MaterialTheme.typography.bodySmall, color = LocaColors.TextSecondary)
 
                             if (isDownloadingApk) {
                                 Spacer(modifier = Modifier.height(10.dp))
@@ -794,9 +794,9 @@ fun SettingsScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
-                        color = Color.White,
+                        color = LocaColors.ObsidianSurface,
                         shadowElevation = 1.dp,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+                        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
                     ) {
                         Column(
                             modifier = Modifier
@@ -871,7 +871,7 @@ fun SettingsScreen(
 
             AlertDialog(
                 onDismissRequest = { if (!uiState.isSavingProfile) viewModel.setEditProfileDialogOpen(false) },
-                containerColor = Color.White,
+                containerColor = LocaColors.ObsidianSurface,
                 shape = RoundedCornerShape(20.dp),
                 title = { Text("Edit Profile & Preferences", color = LocaColors.TextDark, fontWeight = FontWeight.Bold) },
                 text = {
@@ -898,7 +898,7 @@ fun SettingsScreen(
                                     focusedTextColor = LocaColors.TextDark,
                                     unfocusedTextColor = LocaColors.TextDark,
                                     focusedBorderColor = LocaColors.Life360Purple,
-                                    unfocusedBorderColor = Color(0xFFE5E7EB)
+                                    unfocusedBorderColor = LocaColors.HairlineSubtle
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -914,15 +914,15 @@ fun SettingsScreen(
                                     focusedTextColor = LocaColors.TextDark,
                                     unfocusedTextColor = LocaColors.TextDark,
                                     focusedBorderColor = LocaColors.Life360Purple,
-                                    unfocusedBorderColor = Color(0xFFE5E7EB)
+                                    unfocusedBorderColor = LocaColors.HairlineSubtle
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
 
                         item {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = Color(0xFFF3F4F6))
-                            Text("Emergency Contact", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = Color(0xFF6B7280))
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = LocaColors.HairlineSubtle)
+                            Text("Emergency Contact", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextSecondary)
                         }
 
                         item {
@@ -935,7 +935,7 @@ fun SettingsScreen(
                                     focusedTextColor = LocaColors.TextDark,
                                     unfocusedTextColor = LocaColors.TextDark,
                                     focusedBorderColor = LocaColors.Life360Purple,
-                                    unfocusedBorderColor = Color(0xFFE5E7EB)
+                                    unfocusedBorderColor = LocaColors.HairlineSubtle
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -951,15 +951,15 @@ fun SettingsScreen(
                                     focusedTextColor = LocaColors.TextDark,
                                     unfocusedTextColor = LocaColors.TextDark,
                                     focusedBorderColor = LocaColors.Life360Purple,
-                                    unfocusedBorderColor = Color(0xFFE5E7EB)
+                                    unfocusedBorderColor = LocaColors.HairlineSubtle
                                 ),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
 
                         item {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = Color(0xFFF3F4F6))
-                            Text("Preferred Speed Unit", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = Color(0xFF6B7280))
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = LocaColors.HairlineSubtle)
+                            Text("Preferred Speed Unit", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextSecondary)
                             Spacer(modifier = Modifier.height(4.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 listOf("kmh" to "Metric (km/h)", "mph" to "Imperial (mph)").forEach { (unit, label) ->
@@ -968,19 +968,19 @@ fun SettingsScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .clip(PillShape)
-                                            .background(if (isSel) LocaColors.Life360Purple else Color(0xFFF3F4F6))
+                                            .background(if (isSel) LocaColors.Life360Purple else LocaColors.ObsidianElevated)
                                             .clickable { speedUnitVal = unit }
                                             .padding(vertical = 8.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text(label, color = if (isSel) Color.White else Color(0xFF374151), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        Text(label, color = if (isSel) Color.White else LocaColors.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
                         }
 
                         item {
-                            Text("Speed Warning Threshold: ${speedThreshVal.toInt()} km/h", style = MaterialTheme.typography.bodySmall, color = Color(0xFF6B7280))
+                            Text("Speed Warning Threshold: ${speedThreshVal.toInt()} km/h", style = MaterialTheme.typography.bodySmall, color = LocaColors.TextSecondary)
                             Slider(
                                 value = speedThreshVal,
                                 onValueChange = { speedThreshVal = it },
@@ -1003,7 +1003,7 @@ fun SettingsScreen(
                                     colors = SwitchDefaults.colors(
                                         checkedThumbColor = Color.White,
                                         checkedTrackColor = LocaColors.Life360Purple,
-                                        uncheckedTrackColor = Color(0xFFE5E7EB)
+                                        uncheckedTrackColor = LocaColors.HairlineSubtle
                                     )
                                 )
                             }
@@ -1039,7 +1039,7 @@ fun SettingsScreen(
                         onClick = { viewModel.setEditProfileDialogOpen(false) },
                         enabled = !uiState.isSavingProfile
                     ) {
-                        Text("Cancel", color = Color(0xFF6B7280))
+                        Text("Cancel", color = LocaColors.TextSecondary)
                     }
                 }
             )
@@ -1049,13 +1049,13 @@ fun SettingsScreen(
         if (uiState.isLogoutConfirmOpen) {
             AlertDialog(
                 onDismissRequest = { viewModel.setLogoutConfirmOpen(false) },
-                containerColor = Color.White,
+                containerColor = LocaColors.ObsidianSurface,
                 shape = RoundedCornerShape(20.dp),
                 title = { Text("Log Out of Loca?", color = LocaColors.TextDark, fontWeight = FontWeight.Bold) },
                 text = {
                     Text(
                         text = "Are you sure you want to log out? You will need to sign in again to access your live location, circles, and emergency alerts.",
-                        color = Color(0xFF6B7280),
+                        color = LocaColors.TextSecondary,
                         style = MaterialTheme.typography.bodyMedium
                     )
                 },
@@ -1070,7 +1070,7 @@ fun SettingsScreen(
                 },
                 dismissButton = {
                     TextButton(onClick = { viewModel.setLogoutConfirmOpen(false) }) {
-                        Text("Cancel", color = Color(0xFF6B7280))
+                        Text("Cancel", color = LocaColors.TextSecondary)
                     }
                 }
             )

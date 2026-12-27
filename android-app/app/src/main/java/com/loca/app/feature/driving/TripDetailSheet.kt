@@ -154,8 +154,8 @@ private fun MetricCard(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
-        color = Color(0xFFF8FAFC),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE5E7EB))
+        color = LocaColors.ObsidianElevated,
+        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(text = label, style = MaterialTheme.typography.labelSmall, color = LocaColors.TextTertiary)
