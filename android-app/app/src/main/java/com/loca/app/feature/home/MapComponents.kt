@@ -233,8 +233,8 @@ fun FloatingSpeechBubbleLabel(
                 spotColor = Color(0x35000000)
             )
             .clip(RoundedCornerShape(20.dp))
-            .background(Color.White)
-            .border(0.8.dp, Color(0x18000000), RoundedCornerShape(20.dp))
+            .background(Color(0xEE111116))
+            .border(1.dp, Color(0x28FFFFFF), RoundedCornerShape(20.dp))
             .padding(horizontal = 14.dp, vertical = 7.dp)
     ) {
         Row(
@@ -309,9 +309,9 @@ fun FloatingSpeechBubbleLabel(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = TextStyle(
-                        color = Color(0xFF64748B), // Slate / Medium Gray
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFFA1A1AA),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
                         letterSpacing = 0.1.sp
                     )
                 )
@@ -322,9 +322,9 @@ fun FloatingSpeechBubbleLabel(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = TextStyle(
-                        color = Color(0xFF0F172A), // Dark Charcoal / Slate
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFFAFAFA),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
                         letterSpacing = (-0.2).sp
                     )
                 )

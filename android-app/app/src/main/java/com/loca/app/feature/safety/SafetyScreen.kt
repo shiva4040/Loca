@@ -148,13 +148,13 @@ fun SafetyScreen(
                                                     listOf(Color(0x3310B981), Color(0x1A10B981))
                                                 )
                                             )
-                                            .border(skeuoBevelBorder(width = 1.dp, lightColor = Color.White), CircleShape),
+                                            .border(skeuoBevelBorder(width = 1.dp, lightColor = LocaColors.SafetyGreen.copy(alpha = 0.5f)), CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = Icons.Rounded.Check,
                                             contentDescription = "Enabled",
-                                            tint = Color(0xFF16A34A),
+                                            tint = LocaColors.SafetyGreenLight,
                                             modifier = Modifier.size(20.dp)
                                         )
                                     }
@@ -163,13 +163,13 @@ fun SafetyScreen(
                                             text = "Crash Detection",
                                             style = MaterialTheme.typography.titleMedium.copy(
                                                 fontWeight = FontWeight.Bold,
-                                                color = LocaColors.TextDark
+                                                color = LocaColors.TextPrimary
                                             )
                                         )
                                         Text(
                                             text = "Active for this circle",
                                             style = MaterialTheme.typography.bodySmall.copy(
-                                                color = Color(0xFF16A34A),
+                                                color = LocaColors.SafetyGreenLight,
                                                 fontWeight = FontWeight.SemiBold
                                             )
                                         )

@@ -195,12 +195,19 @@ fun HomeScreen(
         }
     }
 
+    val darkMapStyle = remember(context) {
+        runCatching {
+            MapStyleOptions.loadRawResourceStyle(context, com.loca.app.R.raw.loca_dark_map_style)
+        }.getOrNull()
+    }
+
     // Map Properties - Single source of truth from ViewModel
-    val googleMapProperties = remember(uiState.selectedMapType, uiState.isTrafficEnabled, hasLocationPermission) {
+    val googleMapProperties = remember(uiState.selectedMapType, uiState.isTrafficEnabled, hasLocationPermission, darkMapStyle) {
         MapProperties(
             mapType = uiState.selectedMapType,
             isTrafficEnabled = uiState.isTrafficEnabled,
-            isMyLocationEnabled = hasLocationPermission
+            isMyLocationEnabled = hasLocationPermission,
+            mapStyleOptions = if (uiState.selectedMapType == MapType.NORMAL) darkMapStyle else null
         )
     }
 
@@ -369,35 +376,41 @@ fun HomeScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top Left: Life360 Settings Button
+            // Top Left: Settings Glass Orb
             Life360FloatingIconButton(
                 icon = Icons.Rounded.Settings,
                 contentDescription = "Settings",
+                size = 40.dp,
+                iconSize = 19.dp,
                 onClick = onNavigateToSettings
             )
 
-            // Top Center: Floating Circle Selector Pill
+            // Top Center: Dynamic-Island-style Circle Selector Pill
             NeuPill(
                 text = uiState.currentCircle?.name ?: "Family",
-                dotColor = LocaColors.SafetyGreen,
+                dotColor = LocaColors.SafetyGreenLight,
                 trailingIcon = Icons.Rounded.KeyboardArrowDown,
                 onClick = { viewModel.setCircleSelectorOpen(true) },
-                elevation = 5.dp
+                elevation = 8.dp
             )
 
             // Top Right: Sound toggle (muted by default), Places & Notifications
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val soundController = LocalLocaSound.current
                 Life360FloatingIconButton(
                     icon = if (soundController.enabled) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
                     contentDescription = if (soundController.enabled) "Mute UI sounds" else "Enable UI sounds",
                     iconTint = if (soundController.enabled) LocaColors.VioletBright else LocaColors.TextSecondary,
+                    size = 40.dp,
+                    iconSize = 18.dp,
                     onClick = soundController.onToggle
                 )
 
                 Life360FloatingIconButton(
                     icon = Icons.Rounded.Place,
                     contentDescription = "Saved Places",
+                    size = 40.dp,
+                    iconSize = 19.dp,
                     onClick = onNavigateToPlaces
                 )
 
@@ -405,6 +418,8 @@ fun HomeScreen(
                     Life360FloatingIconButton(
                         icon = Icons.Rounded.Notifications,
                         contentDescription = "Notifications",
+                        size = 40.dp,
+                        iconSize = 19.dp,
                         onClick = onNavigateToNotifications
                     )
                     if (uiState.unreadNotificationsCount > 0) {
@@ -853,24 +868,35 @@ fun HomeScreen(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    // 2. Clean Functional Category Pills (Members, Places, Safety)
+                    // 2. Apple Find My-style Segmented Control (Members | Places | Safety)
                     val categories = listOf("Members", "Places", "Safety")
-                    androidx.compose.foundation.lazy.LazyRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0xFF1C1C21))
+                            .border(1.dp, Color(0x14FFFFFF), RoundedCornerShape(14.dp))
+                            .padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        items(categories) { category ->
+                        categories.forEach { category ->
                             val isSelected = selectedCategory == category
-                            val pillBg = if (isSelected) LocaColors.VioletCore else LocaColors.ObsidianElevated
-                            val pillBorder = if (isSelected) BorderStroke(1.dp, LocaColors.VioletBright.copy(alpha = 0.6f)) else BorderStroke(1.dp, LocaColors.HairlineSubtle)
+                            val pillBg = if (isSelected) Color(0xFF2E2E36) else Color.Transparent
                             val contentColor = if (isSelected) Color.White else LocaColors.TextSecondary
 
                             Row(
                                 modifier = Modifier
-                                    .clip(PillShape)
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(11.dp))
                                     .background(pillBg)
-                                    .border(pillBorder, PillShape)
+                                    .border(
+                                        BorderStroke(
+                                            if (isSelected) 0.8.dp else 0.dp,
+                                            if (isSelected) Color(0x28FFFFFF) else Color.Transparent
+                                        ),
+                                        RoundedCornerShape(11.dp)
+                                    )
                                     .clickable {
                                         when (category) {
                                             "Places" -> onNavigateToPlaces()
@@ -878,9 +904,9 @@ fun HomeScreen(
                                             else -> selectedCategory = category
                                         }
                                     }
-                                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                                    .padding(horizontal = 8.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.Center
                             ) {
                                 Icon(
                                     imageVector = when (category) {
@@ -889,14 +915,15 @@ fun HomeScreen(
                                         else -> Icons.Rounded.Shield
                                     },
                                     contentDescription = null,
-                                    tint = contentColor,
+                                    tint = if (isSelected) LocaColors.VioletBright else contentColor,
                                     modifier = Modifier.size(14.dp)
                                 )
+                                Spacer(modifier = Modifier.width(5.dp))
                                 Text(
                                     text = if (category == "Members") "Members (${uiState.members.size})" else category,
                                     color = contentColor,
                                     fontSize = 12.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                                     maxLines = 1,
                                     softWrap = false
                                 )
@@ -904,7 +931,7 @@ fun HomeScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
 
                     // 3. Card Content: Collapsed Peek vs Expanded Full List
                     if (!isSheetExpanded) {
@@ -921,10 +948,11 @@ fun HomeScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(LocaColors.Life360PurpleLight)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(LocaColors.VioletSoftBg)
+                                    .border(1.dp, LocaColors.VioletBorder.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
                                     .clickable { viewModel.setCreateCircleDialogOpen(true) }
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -935,20 +963,20 @@ fun HomeScreen(
                                     Icon(
                                         Icons.Rounded.AddCircleOutline,
                                         contentDescription = null,
-                                        tint = LocaColors.Life360Purple,
+                                        tint = LocaColors.VioletBright,
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Text(
                                         "Create or join your family circle",
-                                        color = LocaColors.Life360PurpleDark,
+                                        color = LocaColors.TextPrimary,
                                         fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                 }
                                 Icon(
                                     Icons.Rounded.ChevronRight,
                                     contentDescription = null,
-                                    tint = LocaColors.Life360Purple,
+                                    tint = LocaColors.VioletBright,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }

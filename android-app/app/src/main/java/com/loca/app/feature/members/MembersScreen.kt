@@ -95,51 +95,59 @@ fun MembersScreen(
                     var pendingPlan by remember { mutableStateOf<String?>(null) }
 
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        // Active Plan Summary Banner
-                        Surface(
+                        // Active Plan Summary Banner (Apple Card / Obsidian BorderBeam)
+                        BorderBeamContainer(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(20.dp),
-                            color = LocaColors.Life360Purple,
-                            shadowElevation = 4.dp
+                            cornerRadius = 22.dp,
+                            beamColor = when (activePlan) {
+                                "GOLD" -> Color(0xFFFBBF24)
+                                "SILVER" -> Color(0xFFD4D4D8)
+                                else -> LocaColors.VioletBright
+                            },
+                            secondaryColor = LocaColors.VioletCore,
+                            backgroundColor = Color(0xFF111116),
+                            active = true
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(18.dp),
+                                    .padding(20.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column {
                                     Text(
                                         text = "CURRENT PLAN",
-                                        color = Color.White.copy(alpha = 0.78f),
+                                        color = LocaColors.TextSecondary,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
-                                        letterSpacing = 1.sp
+                                        letterSpacing = 1.2.sp
                                     )
-                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         text = when (activePlan) {
                                             "GOLD" -> "Gold Premium"
                                             "SILVER" -> "Silver Protection"
                                             else -> "Loca Free"
                                         },
-                                        color = Color.White,
-                                        fontSize = 20.sp,
+                                        color = LocaColors.TextPrimary,
+                                        fontSize = 22.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
                                 Box(
                                     modifier = Modifier
                                         .clip(PillShape)
-                                        .background(Color.White.copy(alpha = 0.2f))
+                                        .background(LocaColors.VioletSoftBg)
+                                        .border(1.dp, LocaColors.VioletBorder, PillShape)
                                         .padding(horizontal = 12.dp, vertical = 6.dp)
                                 ) {
                                     Text(
                                         text = if (activePlan == "FREE") "UPGRADE" else "ACTIVE",
-                                        color = Color.White,
+                                        color = LocaColors.VioletBright,
                                         fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.6.sp
                                     )
                                 }
                             }

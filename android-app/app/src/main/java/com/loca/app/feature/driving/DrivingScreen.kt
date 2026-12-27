@@ -641,10 +641,10 @@ private fun TripRouteCard(
 
                 StatusBadge(
                     text = "Score ${trip.safetyScore}",
-                    dotColor = LocaColors.SafetyGreen,
-                    backgroundColor = Color(0xFFDCFCE7),
-                    borderColor = Color(0xFF86EFAC),
-                    textColor = Color(0xFF16A34A)
+                    dotColor = LocaColors.SafetyGreenLight,
+                    backgroundColor = LocaColors.SafetyGreenBg,
+                    borderColor = LocaColors.SafetyGreen.copy(alpha = 0.45f),
+                    textColor = LocaColors.SafetyGreenLight
                 )
             }
 

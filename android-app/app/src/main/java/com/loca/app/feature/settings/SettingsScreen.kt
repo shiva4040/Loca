@@ -72,15 +72,15 @@ fun SettingsScreen(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(Color.White)
-                        .border(1.dp, LocaColors.HairlineSubtle, CircleShape)
+                        .background(LocaColors.ObsidianElevated)
+                        .border(1.dp, LocaColors.Hairline, CircleShape)
                         .clickable { onNavigateBack() },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
-                        tint = LocaColors.TextDark,
+                        tint = LocaColors.TextPrimary,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -89,7 +89,7 @@ fun SettingsScreen(
                     text = "Settings",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontWeight = FontWeight.Bold,
-                        color = LocaColors.TextDark
+                        color = LocaColors.TextPrimary
                     )
                 )
             }
@@ -121,18 +121,16 @@ fun SettingsScreen(
                             },
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
                         ) {
-                            Icon(Icons.Rounded.Edit, contentDescription = null, tint = LocaColors.Life360Purple, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Rounded.Edit, contentDescription = null, tint = LocaColors.VioletBright, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Edit Profile", color = LocaColors.Life360Purple, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+                            Text("Edit Profile", color = LocaColors.VioletBright, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
-                    Surface(
+                    ArcHoloCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        color = LocaColors.ObsidianSurface,
-                        shadowElevation = 1.dp,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, LocaColors.HairlineSubtle)
+                        accentColor = LocaColors.VioletCore,
+                        shape = RoundedCornerShape(20.dp)
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Row(
@@ -147,24 +145,25 @@ fun SettingsScreen(
                                         modifier = Modifier
                                             .size(46.dp)
                                             .clip(CircleShape)
-                                            .background(LocaColors.Life360Purple),
+                                            .background(LocaColors.VioletCore),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(userInitials, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                     }
                                     Spacer(modifier = Modifier.width(14.dp))
                                     Column {
-                                        Text(userName, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextDark)
+                                        Text(userName, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = LocaColors.TextPrimary)
                                         Text("$userEmail · Active Session", style = MaterialTheme.typography.bodyMedium, color = LocaColors.TextSecondary)
                                     }
                                 }
                                 Box(
                                     modifier = Modifier
                                         .clip(PillShape)
-                                        .background(Color(0xFFDCFCE7))
+                                        .background(LocaColors.SafetyGreenBg)
+                                        .border(1.dp, LocaColors.SafetyGreen.copy(alpha = 0.45f), PillShape)
                                         .padding(horizontal = 10.dp, vertical = 4.dp)
                                 ) {
-                                    Text("Active", color = Color(0xFF15803D), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text("Active", color = LocaColors.SafetyGreenLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
 
@@ -179,8 +178,8 @@ fun SettingsScreen(
                                     .fillMaxWidth()
                                     .padding(16.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(LocaColors.VioletSoftBg)
-                                    .border(1.dp, Color(0xFFDDD6FE), RoundedCornerShape(12.dp))
+                                    .background(LocaColors.ObsidianElevated)
+                                    .border(1.dp, LocaColors.VioletBorder.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
                                     .padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween

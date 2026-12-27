@@ -326,7 +326,7 @@ private fun NotificationRow(
                     .clip(CircleShape)
                     .background(
                         when {
-                            isEmergency -> Color(0xFFFFE4E6)
+                            isEmergency -> Color(0x33EF4444)
                             isImpact -> LocaColors.WarningAmberBg
                             item.unread -> LocaColors.Life360PurpleLight
                             else -> LocaColors.ObsidianElevated
